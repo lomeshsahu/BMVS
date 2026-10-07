@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Face Registration - Biometric Voting System</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .face-action-group {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .face-action-group .verification-button {
+            width: auto;
+            min-width: 150px;
+            padding: 13px 24px;
+            margin: 0;
+            cursor: pointer;
+            border-radius: 9px;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.2s ease;
+        }
+
+        .retake-button {
+            background: #ffffff !important;
+            color: #2563eb !important;
+            border: 2px solid #2563eb !important;
+        }
+
+        .retake-button:hover:not(:disabled) {
+            background: #eff6ff !important;
+            color: #1d4ed8 !important;
+            border-color: #1d4ed8 !important;
+        }
+
+        .register-button {
+            background: #2563eb !important;
+            color: #ffffff !important;
+            border: 2px solid #2563eb !important;
+        }
+
+        .register-button:hover:not(:disabled) {
+            background: #1d4ed8 !important;
+            border-color: #1d4ed8 !important;
+        }
+
+        .verification-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 600px) {
+            .face-action-group {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .face-action-group .verification-button {
+                width: 100%;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <header class="navbar">
+
+        <div class="nav-container">
+
+            <div class="logo">
+                📋 Biometric Voting System
+            </div>
+
+            <nav>
+
+                <a href="{{ url_for('voter_dashboard') }}">
+                    Dashboard
+                </a>
+
+                <a href="{{ url_for('voter_logout') }}">
+                    Logout
+                </a>
+
+            </nav>
+
+        </div>
+
+    </header>
+
+
+    <main class="verification-page">
+
+        <div class="verification-container">
+
+            <div class="verification-header">
+
+                <p class="dashboard-label">
+                    BIOMETRIC REGISTRATION
+                </p>
+
+                <h1>
+                    Register Your Face
+                </h1>
+
+                <p>
+                    Capture your face to create your
+                    registered biometric profile.
+                </p>
+
+            </div>
+
+
+            <section class="verification-card">
+
+                <div class="verification-icon">
+                    📷
+                </div>
+
+                <h2>
+                    Camera Capture
+                </h2>
+
+                <p class="verification-description">
+                    Position your face inside the camera frame
+                    and capture a clear image.
+                </p>
+
+
+                <!-- Camera -->
+
+                <div
+                    id="camera-container"
+                    class="camera-container">
+
+                    <video
+                        id="camera"
+                        autoplay
+                        playsinline>
+                    </video>
+
+                    <canvas
+                        id="canvas"
+                        style="display: none;">
+                    </canvas>
+
+                </div>
+
+
+                <!-- Start Camera Button -->
+
+                <button
+                    type="button"
+                    id="start-camera"
+                    class="verification-button">
+
+                    Start Camera
+
+                </button>
+
+
+                <!-- Capture Face Button -->
+
+                <button
+                    type="button"
+                    id="capture-face"
+                    class="verification-button"
+                    style="display: none;">
+
+                    Capture Face
+
+                </button>
+
+
+                <!-- Captured Preview Container -->
+
+                <div
+                    id="preview-container"
+                    class="face-preview"
+                    style="display: none;">
+
+                    <h3>
+                        Captured Image
+                    </h3>
+
+                    <img
+                        id="preview"
+                        alt="Captured face">
+
+                </div>
+
+
+                <!-- Action Buttons: [ Retake ] [ Register Face ] -->
+
+                <div
+                    id="face-actions"
+                    class="face-action-group"
+                    style="display: none;">
+
+                    <button
+                        type="button"
+                        id="retake-face"
+                        class="verification-button retake-button">
+
+                        Retake
+
+                    </button>
+
+                    <button
+                        type="button"
+                        id="register-face"
+                        class="verification-button register-button">
+
+                        Register Face
+
+                    </button>
+
+                </div>
+
+
+                <div
+                    id="result"
+                    class="face-result">
+                </div>
+
+
+                <p class="verification-note">
+
+                    🔒 This image is stored locally in the
+                    project's face data directory for testing.
+
+                </p>
+
+            </section>
+
+
+            <a href="{{ url_for('face_verification') }}"
+               class="back-link">
+
+                ← Back to Face Verification
+
+            </a>
+
+        </div>
+
+    </main>
+
+
+    <script>
+
+        const video =
+            document.getElementById("camera");
+
+        const canvas =
+            document.getElementById("canvas");
+
+        const cameraContainer =
+            document.getElementById("camera-container");
+
+        const startButton =
+            document.getElementById("start-camera");
+
+        const captureButton =
+            document.getElementById("capture-face");
+
+        const retakeButton =
+            document.getElementById("retake-face");
+
+        const registerButton =
+            document.getElementById("register-face");
+
+        const previewContainer =
+            document.getElementById("preview-container");
+
+        const preview =
+            document.getElementById("preview");
+
+        const faceActions =
+            document.getElementById("face-actions");
+
+        const result =
+            document.getElementById("result");
+
+        let capturedImage = null;
+        let cameraStream = null;
+
+
+        // -----------------------------------------
+        // Stop Camera & Clean Up MediaStream
+        // -----------------------------------------
+
+        function stopCamera() {
+
+            if (cameraStream) {
+
+                cameraStream
+                    .getTracks()
+                    .forEach(function (track) {
+                        try {
+                            track.stop();
+                        } catch (e) {}
+                    });
+
+                cameraStream = null;
+
+            }
+
+            if (video) {
+                video.srcObject = null;
+            }
+
+        }
+
+
+        // -----------------------------------------
+        // Start Camera
+        // -----------------------------------------
+
+        async function startCamera() {
+
+            try {
+
+                // Ensure any previous stream is stopped cleanly
+                stopCamera();
+
+                cameraStream =
+                    await navigator.mediaDevices.getUserMedia({
+                        video: true,
+                        audio: false
+                    });
+
+                video.srcObject =
+                    cameraStream;
+
+                await video.play();
+
+                cameraContainer.style.display =
+                    "";
+
+                startButton.style.display =
+                    "none";
+
+                captureButton.style.display =
+                    "block";
+
+                captureButton.disabled =
+                    false;
+
+                faceActions.style.display =
+                    "none";
+
+                previewContainer.style.display =
+                    "none";
+
+                result.textContent =
+                    "";
+
+                result.className =
+                    "face-result";
+
+            } catch (error) {
+
+                result.textContent =
+                    "Camera access denied or unavailable. Please grant camera permission.";
+
+                result.className =
+                    "face-result error-result";
+
+            }
+
+        }
+
+
+        // Start Camera Button click
+        startButton.addEventListener(
+            "click",
+            startCamera
+        );
+
+
+        // -----------------------------------------
+        // Capture Face
+        // -----------------------------------------
+
+        captureButton.addEventListener(
+            "click",
+            function () {
+
+                if (!cameraStream) {
+
+                    result.textContent =
+                        "Please start the camera first.";
+
+                    result.className =
+                        "face-result error-result";
+
+                    return;
+
+                }
+
+                if (
+                    video.videoWidth === 0 ||
+                    video.videoHeight === 0
+                ) {
+
+                    result.textContent =
+                        "Camera stream is not ready yet. Please wait a moment.";
+
+                    result.className =
+                        "face-result error-result";
+
+                    return;
+
+                }
+
+                canvas.width =
+                    video.videoWidth;
+
+                canvas.height =
+                    video.videoHeight;
+
+                const context =
+                    canvas.getContext("2d");
+
+                context.drawImage(
+                    video,
+                    0,
+                    0,
+                    canvas.width,
+                    canvas.height
+                );
+
+                capturedImage =
+                    canvas.toDataURL(
+                        "image/jpeg",
+                        0.9
+                    );
+
+                // Display captured image preview
+                preview.src =
+                    capturedImage;
+
+                previewContainer.style.display =
+                    "block";
+
+                // Hide live camera feed and pause video while previewing
+                cameraContainer.style.display =
+                    "none";
+
+                video.pause();
+
+                // Hide capture button and show [ Retake ] [ Register Face ]
+                captureButton.style.display =
+                    "none";
+
+                faceActions.style.display =
+                    "flex";
+
+                retakeButton.disabled =
+                    false;
+
+                registerButton.disabled =
+                    false;
+
+                result.textContent =
+                    "";
+
+                result.className =
+                    "face-result";
+
+            }
+        );
+
+
+        // -----------------------------------------
+        // Retake Face
+        // -----------------------------------------
+
+        retakeButton.addEventListener("click", function () {
+            // 1. Remove old captured image from UI & memory
+            capturedImage = null;
+            preview.src = "";
+            previewContainer.style.display = "none";
+
+            // 2. Hide Retake & Register buttons
+            faceActions.style.display = "none";
+            retakeButton.disabled = true;
+            registerButton.disabled = true;
+
+            // 3. Clear status/result message
+            result.textContent = "";
+            result.className = "face-result";
+
+            // 4. Reactivate live webcam preview
+            cameraContainer.style.display = "";
+
+            if (cameraStream && cameraStream.active) {
+                // Stream already open; resume video without re-requesting permissions
+                video.play().catch(function () {});
+                captureButton.style.display = "block";
+                captureButton.disabled = false;
+            } else {
+                // If stream was interrupted, re-initialize cleanly
+                startCamera();
+            }
+        });
+
+
+        // -----------------------------------------
+        // Register Face
+        // -----------------------------------------
+
+        registerButton.addEventListener(
+            "click",
+            async function () {
+
+                if (!capturedImage) {
+
+                    result.textContent =
+                        "Please capture your face first.";
+
+                    result.className =
+                        "face-result error-result";
+
+                    return;
+
+                }
+
+                // Prevent duplicate clicks
+                registerButton.disabled =
+                    true;
+
+                retakeButton.disabled =
+                    true;
+
+                registerButton.textContent =
+                    "Registering...";
+
+                const formData =
+                    new FormData();
+
+                formData.append(
+                    "image",
+                    capturedImage
+                );
+
+                try {
+
+                    const response =
+                        await fetch(
+                            "{{ url_for('face_registration') }}",
+                            {
+                                method: "POST",
+                                body: formData
+                            }
+                        );
+
+                    const data =
+                        await response.json();
+
+                    if (data.success) {
+
+                        result.textContent =
+                            "✓ " + data.message;
+
+                        result.className =
+                            "face-result success-result";
+
+                        // Clean up camera stream
+                        stopCamera();
+
+                        registerButton.textContent =
+                            "Registered";
+
+                        retakeButton.style.display =
+                            "none";
+
+                        captureButton.style.display =
+                            "none";
+
+                    } else {
+
+                        result.textContent =
+                            data.message || "Registration failed.";
+
+                        result.className =
+                            "face-result error-result";
+
+                        registerButton.disabled =
+                            false;
+
+                        retakeButton.disabled =
+                            false;
+
+                        registerButton.textContent =
+                            "Register Face";
+
+                    }
+
+                } catch (error) {
+
+                    result.textContent =
+                        "Registration failed. Please try again.";
+
+                    result.className =
+                        "face-result error-result";
+
+                    registerButton.disabled =
+                        false;
+
+                    retakeButton.disabled =
+                        false;
+
+                    registerButton.textContent =
+                        "Register Face";
+
+                }
+
+            }
+        );
+
+
+        // -----------------------------------------
+        // Cleanup camera when leaving page
+        // -----------------------------------------
+
+        window.addEventListener(
+            "beforeunload",
+            stopCamera
+        );
+
+        window.addEventListener(
+            "pagehide",
+            stopCamera
+        );
+
+    </script>
+
+</body>
+
+</html>

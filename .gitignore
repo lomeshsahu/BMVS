@@ -1,0 +1,24 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment / secrets
+.env
+
+# Biometric data
+face_data/
+
+# Database backups / dumps
+database/*.sql
+
+# Generated files
+*.db
+
+# Testing / temporary files
+scratch/
+.pytest_cache/
+
+# VS Code
+.vscode/

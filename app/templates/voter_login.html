@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Voter Login - Biometric Voting System</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="navbar">
+        <div class="nav-container">
+            <div class="logo">📋 Biometric Voting System</div>
+
+            <nav>
+                <a href="{{ url_for('home') }}">Home</a>
+                <a href="#">About</a>
+                <a href="#">Contact</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Login Section -->
+    <main class="login-page">
+        <div class="login-card">
+            <div class="login-icon">👤</div>
+
+            <h1>Voter Login</h1>
+
+            <p class="login-subtitle">Biometric Face Authentication</p>
+
+            <!-- Feedback / Alert Message -->
+            <div id="login-feedback" class="face-result" style="display: none; margin-bottom: 20px;"></div>
+
+            {% with messages = get_flashed_messages() %}
+            {% if messages %}
+            <div class="login-error" style="margin-bottom: 20px;">{{ messages[0] }}</div>
+            {% endif %}
+            {% endwith %}
+
+            <!-- Step 1: Enter Voter ID -->
+            <div id="voter-id-section">
+                <form id="voter-id-form" method="POST" action="{{ url_for('voter_login') }}" onsubmit="event.preventDefault(); proceedToFaceScan();">
+                    <div class="form-group">
+                        <label for="voter_id">Voter ID / Voter Number</label>
+                        <input
+                            type="text"
+                            id="voter_id"
+                            name="voter_id"
+                            placeholder="Enter your Voter ID (e.g. VOTER001)"
+                            required
+                            autofocus
+                        />
+                    </div>
+
+                    <button type="submit" id="proceed-btn" class="login-button">
+                        Proceed to Biometric Scan
+                    </button>
+                </form>
+
+                <div class="login-info" style="margin-top: 20px;">
+                    <span>🔒</span>
+                    <p>Login securely with your registered facial biometric.</p>
+                </div>
+
+                <div style="margin-top: 20px; text-align: center;">
+                    <button><a href="{{ url_for('voter_register') }}" class="button" style="display: inline-block; width: 100%; text-align: center; text-decoration: none;">Register New Voter</a></button>
+                </div>
+            </div>
+
+            <!-- Step 2: Camera & Face Verification (Hidden until Voter is identified) -->
+            <div id="biometric-section" style="display: none;">
+                <div class="verification-status" style="margin-bottom: 15px; justify-content: center; gap: 8px;">
+                    <span>Identified Voter:</span>
+                    <strong id="identified-voter-name" class="status-success"></strong>
+                </div>
+
+                <p class="verification-description" style="margin-bottom: 15px; text-align: center;">
+                    Look directly into the camera and click <strong>Capture & Authenticate</strong>.
+                </p>
+
+                <!-- Camera Box -->
+                <div class="camera-box" style="margin-bottom: 15px;">
+                    <video id="login-camera" autoplay playsinline></video>
+                    <canvas id="login-canvas" style="display: none;"></canvas>
+                </div>
+
+                <!-- Camera Controls -->
+                <button
+                    type="button"
+                    id="start-camera-btn"
+                    class="verification-button"
+                    style="display: none; margin-bottom: 10px;"
+                >
+                    📷 Start Camera
+                </button>
+
+                <button
+                    type="button"
+                    id="capture-btn"
+                    class="verification-button"
+                    style="display: none; margin-bottom: 10px;"
+                >
+                    🔐 Capture & Authenticate
+                </button>
+
+                <button
+                    type="button"
+                    id="change-voter-btn"
+                    class="back-link"
+                    style="background: none; border: none; cursor: pointer; display: block; margin: 12px auto 0; font-size: 14px;"
+                >
+                    ← Enter a different Voter ID
+                </button>
+            </div>
+
+            <div style="margin-top: 25px; text-align: center;">
+                <a href="{{ url_for('home') }}" class="back-link">← Back to Home</a>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const voterIdSection = document.getElementById("voter-id-section");
+        const biometricSection = document.getElementById("biometric-section");
+        const voterIdInput = document.getElementById("voter_id");
+        const proceedBtn = document.getElementById("proceed-btn");
+        const feedbackBox = document.getElementById("login-feedback");
+        const identifiedVoterName = document.getElementById("identified-voter-name");
+
+        const cameraVideo = document.getElementById("login-camera");
+        const cameraCanvas = document.getElementById("login-canvas");
+        const startCameraBtn = document.getElementById("start-camera-btn");
+        const captureBtn = document.getElementById("capture-btn");
+        const changeVoterBtn = document.getElementById("change-voter-btn");
+
+        let activeVoterId = null;
+        let cameraStream = null;
+
+        function showFeedback(message, type = "info") {
+            feedbackBox.style.display = "block";
+            feedbackBox.textContent = message;
+            if (type === "success") {
+                feedbackBox.className = "face-result success-result";
+            } else if (type === "error") {
+                feedbackBox.className = "face-result error-result";
+            } else {
+                feedbackBox.className = "face-result";
+            }
+        }
+
+        function hideFeedback() {
+            feedbackBox.style.display = "none";
+            feedbackBox.textContent = "";
+            feedbackBox.className = "face-result";
+        }
+
+        async function proceedToFaceScan() {
+            const voterId = voterIdInput.value.trim();
+            if (!voterId) {
+                showFeedback("Please enter your Voter ID.", "error");
+                return;
+            }
+
+            proceedBtn.disabled = true;
+            showFeedback("Verifying Voter ID...", "info");
+
+            try {
+                const response = await fetch("{{ url_for('voter_login_check') }}", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ voter_id: voterId })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    showFeedback(data.message || "Voter not found. Please check your Voter ID.", "error");
+                    proceedBtn.disabled = false;
+                    return;
+                }
+
+                // If voter already has active biometric verification -> Direct to dashboard
+                if (data.already_verified) {
+                    showFeedback("✓ " + (data.message || "Voter verified. Redirecting to dashboard..."), "success");
+                    setTimeout(() => {
+                        window.location.href = data.redirect_url || "{{ url_for('voter_dashboard') }}";
+                    }, 600);
+                    return;
+                }
+
+                // If biometric verification is required -> Redirect to face verification
+                if (data.redirect_url) {
+                    showFeedback("Biometric verification required. Redirecting...", "info");
+                    setTimeout(() => {
+                        window.location.href = data.redirect_url;
+                    }, 600);
+                    return;
+                }
+
+                // Fallback: in-page camera verification if configured
+                activeVoterId = data.voter_number || voterId;
+                identifiedVoterName.textContent = data.voter_name + " (" + activeVoterId + ")";
+
+                voterIdSection.style.display = "none";
+                biometricSection.style.display = "block";
+                hideFeedback();
+
+                // Open camera
+                await startCamera();
+
+            } catch (error) {
+                console.error("Voter lookup error:", error);
+                showFeedback("Voter not found. Please check your Voter ID.", "error");
+                proceedBtn.disabled = false;
+            }
+        }
+
+        async function startCamera() {
+            showFeedback("Requesting camera access...", "info");
+            startCameraBtn.style.display = "none";
+            captureBtn.style.display = "none";
+
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error("Camera API is not supported by your browser.");
+                }
+
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: true,
+                    audio: false
+                });
+
+                cameraVideo.srcObject = cameraStream;
+                cameraVideo.onloadedmetadata = () => {
+                    cameraVideo.play();
+                    captureBtn.style.display = "block";
+                    captureBtn.disabled = false;
+                    showFeedback("Camera ready. Position your face in view and click Capture & Authenticate.", "info");
+                };
+            } catch (err) {
+                console.error("Camera access error:", err);
+                showFeedback("Camera access denied or unavailable.", "error");
+                startCameraBtn.style.display = "block";
+                startCameraBtn.textContent = "📷 Retry Camera";
+            }
+        }
+
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            if (cameraVideo.srcObject) {
+                cameraVideo.srcObject = null;
+            }
+        }
+
+        // Capture & Verify Face
+        captureBtn.addEventListener("click", async function () {
+            if (!cameraVideo.videoWidth) {
+                showFeedback("Camera is not ready yet. Please wait.", "error");
+                return;
+            }
+
+            captureBtn.disabled = true;
+            showFeedback("Capturing and verifying face biometric... Please wait.", "info");
+
+            cameraCanvas.width = cameraVideo.videoWidth;
+            cameraCanvas.height = cameraVideo.videoHeight;
+            const ctx = cameraCanvas.getContext("2d");
+            ctx.drawImage(cameraVideo, 0, 0, cameraCanvas.width, cameraCanvas.height);
+            const imageData = cameraCanvas.toDataURL("image/jpeg", 0.9);
+
+            try {
+                const response = await fetch("{{ url_for('voter_login_verify') }}", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        voter_id: activeVoterId,
+                        image: imageData
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success && data.verified) {
+                    showFeedback("✓ " + data.message, "success");
+                    stopCamera();
+                    captureBtn.style.display = "none";
+                    setTimeout(() => {
+                        window.location.href = data.redirect_url || "{{ url_for('voter_dashboard') }}";
+                    }, 800);
+                } else {
+                    showFeedback("✗ " + (data.message || "Face verification failed. Please try again."), "error");
+                    captureBtn.disabled = false;
+                }
+            } catch (error) {
+                console.error("Verification error:", error);
+                showFeedback("Biometric verification request failed. Please try again.", "error");
+                captureBtn.disabled = false;
+            }
+        });
+
+        // Retry / Start Camera Button
+        startCameraBtn.addEventListener("click", async function () {
+            await startCamera();
+        });
+
+        // Change Voter ID Button
+        changeVoterBtn.addEventListener("click", function () {
+            stopCamera();
+            biometricSection.style.display = "none";
+            voterIdSection.style.display = "block";
+            proceedBtn.disabled = false;
+            startCameraBtn.style.display = "none";
+            captureBtn.style.display = "none";
+            hideFeedback();
+            voterIdInput.focus();
+        });
+    </script>
+</body>
+
+</html>

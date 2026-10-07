@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="description"
+        content="Secure and smart biometric voting system using face-based voter verification."
+    >
+
+    <title>Biometric Voting System</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}"
+    >
+
+</head>
+
+
+<body>
+
+
+    <!-- =========================
+         NAVBAR
+    ========================== -->
+
+    <header class="navbar">
+
+        <div class="nav-container">
+
+            <div class="logo">
+                🗳️ Biometric Voting System
+            </div>
+
+
+            <nav>
+
+                <a href="#home">
+                    Home
+                </a>
+
+                <a href="#how-it-works">
+                    How It Works
+                </a>
+
+                <a href="#elections">
+                    Elections
+                </a>
+
+                <a href="#about">
+                    About
+                </a>
+
+                <a href="#contact">
+                    Contact
+                </a>
+
+            </nav>
+
+        </div>
+
+    </header>
+
+
+
+    <!-- =========================
+         HERO SECTION
+    ========================== -->
+
+    <main id="home">
+
+        <section class="hero">
+
+            <div class="hero-content">
+
+                <p class="hero-label">
+                    SECURE • SMART • BIOMETRIC
+                </p>
+
+
+                <h1>
+
+                    Secure & Smart
+
+                    <span>
+                        Biometric Voting
+                    </span>
+
+                </h1>
+
+
+                <p>
+
+                    A secure voting platform using biometric
+                    verification to help prevent unauthorized
+                    access and duplicate voting.
+
+                </p>
+
+
+                <div class="buttons">
+
+                    <a
+                        href="{{ url_for('voter_login') }}"
+                        class="btn primary"
+                    >
+                        Voter Login
+                    </a>
+
+
+                    <a
+                        href="{{ url_for('admin_login') }}"
+                        class="btn secondary"
+                    >
+                        Admin Login
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- =========================
+             SYSTEM FEATURES
+        ========================== -->
+
+        <section class="features">
+
+            <div class="section-heading">
+
+                <p class="section-label">
+                    CORE CAPABILITIES
+                </p>
+
+                <h2>
+                    System Features
+                </h2>
+
+                <p>
+                    Essential features designed to provide
+                    a secure and reliable voting experience.
+                </p>
+
+            </div>
+
+
+            <div class="feature-container">
+
+
+                <!-- Feature 1 -->
+
+                <div class="feature-card">
+
+                    <div class="icon">
+                        🔐
+                    </div>
+
+                    <h3>
+                        Secure Authentication
+                    </h3>
+
+                    <p>
+                        Secure login and voter authentication
+                        help protect the voting process.
+                    </p>
+
+                </div>
+
+
+                <!-- Feature 2 -->
+
+                <div class="feature-card">
+
+                    <div class="icon">
+                        👤
+                    </div>
+
+                    <h3>
+                        Biometric Verification
+                    </h3>
+
+                    <p>
+                        Face-based identity verification
+                        helps authenticate registered voters.
+                    </p>
+
+                </div>
+
+
+                <!-- Feature 3 -->
+
+                <div class="feature-card">
+
+                    <div class="icon">
+                        🗳️
+                    </div>
+
+                    <h3>
+                        One Person, One Vote
+                    </h3>
+
+                    <p>
+                        The system helps prevent duplicate
+                        voting by verifying voter identity.
+                    </p>
+
+                </div>
+
+
+                <!-- Feature 4 -->
+
+                <div class="feature-card">
+
+                    <div class="icon">
+                        📊
+                    </div>
+
+                    <h3>
+                        Election Results
+                    </h3>
+
+                    <p>
+                        Election results can be viewed
+                        efficiently after the voting process.
+                    </p>
+
+                </div>
+
+
+            </div>
+
+        </section>
+
+
+
+        <!-- =========================
+             HOW IT WORKS
+        ========================== -->
+
+        <section
+            class="how-it-works"
+            id="how-it-works"
+        >
+
+            <div class="section-heading">
+
+                <p class="section-label">
+                    SIMPLE PROCESS
+                </p>
+
+                <h2>
+                    How It Works
+                </h2>
+
+                <p>
+                    A simple three-step process for secure voting.
+                </p>
+
+            </div>
+
+
+            <div class="steps-container">
+
+
+                <!-- Step 1 -->
+
+                <div class="step-card">
+
+                    <div class="step-number">
+                        01
+                    </div>
+
+                    <h3>
+                        Register
+                    </h3>
+
+                    <p>
+                        Register as an eligible voter and
+                        provide the required information.
+                    </p>
+
+                </div>
+
+
+                <!-- Step 2 -->
+
+                <div class="step-card">
+
+                    <div class="step-number">
+                        02
+                    </div>
+
+                    <h3>
+                        Verify Face
+                    </h3>
+
+                    <p>
+                        The system verifies your identity
+                        using biometric face verification.
+                    </p>
+
+                </div>
+
+
+                <!-- Step 3 -->
+
+                <div class="step-card">
+
+                    <div class="step-number">
+                        03
+                    </div>
+
+                    <h3>
+                        Cast Vote
+                    </h3>
+
+                    <p>
+                        After successful verification,
+                        cast your vote securely.
+                    </p>
+
+                </div>
+
+
+            </div>
+
+        </section>
+
+
+
+        <!-- =========================
+             ACTIVE ELECTIONS
+        ========================== -->
+
+        <section
+            class="elections-section"
+            id="elections"
+        >
+
+            <div class="section-heading">
+
+                <p class="section-label">
+                    VOTING INFORMATION
+                </p>
+
+                <h2>
+                    Active Elections
+                </h2>
+
+                <p>
+                    Check available elections before
+                    proceeding to vote.
+                </p>
+
+            </div>
+
+
+            <div class="election-info-card">
+
+                <div>
+
+                    <h3>
+                        Elections
+                    </h3>
+
+                    <p>
+                        Log in as a voter to view available
+                        elections and participate in an
+                        active election.
+                    </p>
+
+                </div>
+
+
+                <a
+                    href="{{ url_for('voter_login') }}"
+                    class="dashboard-button"
+                >
+                    View Elections
+                </a>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- =========================
+             SECURITY & PRIVACY
+        ========================== -->
+
+        <section
+            class="security-section"
+            id="about"
+        >
+
+            <div class="security-content">
+
+                <p class="section-label">
+                    SECURITY & PRIVACY
+                </p>
+
+                <h2>
+                    Your Identity. Your Vote. Your Privacy.
+                </h2>
+
+                <p>
+                    The Biometric Voting System is designed
+                    to strengthen voter authentication while
+                    maintaining a controlled and secure voting
+                    process.
+                </p>
+
+
+                <div class="security-points">
+
+                    <div>
+                        <strong>
+                            Secure Authentication
+                        </strong>
+
+                        <span>
+                            Only authorized users can access
+                            protected system functions.
+                        </span>
+                    </div>
+
+
+                    <div>
+                        <strong>
+                            Biometric Verification
+                        </strong>
+
+                        <span>
+                            Face-based verification is used
+                            to authenticate registered voters.
+                        </span>
+                    </div>
+
+
+                    <div>
+                        <strong>
+                            Duplicate Vote Prevention
+                        </strong>
+
+                        <span>
+                            The system helps ensure that an
+                            eligible voter cannot vote repeatedly.
+                        </span>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- =========================
+             ABOUT
+        ========================== -->
+
+        <section class="about-section">
+
+            <div class="section-heading">
+
+                <p class="section-label">
+                    ABOUT THE PROJECT
+                </p>
+
+                <h2>
+                    Biometric Voting System
+                </h2>
+
+                <p>
+                    A web-based voting platform developed as
+                    an MCA Minor Project to demonstrate secure
+                    voter authentication using biometric
+                    face verification.
+                </p>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- =========================
+             FAQ
+        ========================== -->
+
+        <section class="faq-section">
+
+            <div class="section-heading">
+
+                <p class="section-label">
+                    FREQUENTLY ASKED QUESTIONS
+                </p>
+
+                <h2>
+                    Frequently Asked Questions
+                </h2>
+
+            </div>
+
+
+            <div class="faq-container">
+
+
+                <details class="faq-item">
+
+                    <summary>
+                        How does biometric verification work?
+                    </summary>
+
+                    <p>
+                        The system uses face-based biometric
+                        verification to authenticate the
+                        registered voter before voting.
+                    </p>
+
+                </details>
+
+
+                <details class="faq-item">
+
+                    <summary>
+                        Can a voter vote more than once?
+                    </summary>
+
+                    <p>
+                        The system is designed to prevent
+                        duplicate voting by maintaining voter
+                        and voting records.
+                    </p>
+
+                </details>
+
+
+                <details class="faq-item">
+
+                    <summary>
+                        What happens if face verification fails?
+                    </summary>
+
+                    <p>
+                        The voter will not be allowed to proceed
+                        until the required authentication process
+                        is successfully completed.
+                    </p>
+
+                </details>
+
+
+                <details class="faq-item">
+
+                    <summary>
+                        Who can access the administration panel?
+                    </summary>
+
+                    <p>
+                        Only authorized administrator accounts
+                        can access protected administration
+                        features.
+                    </p>
+
+                </details>
+
+
+            </div>
+
+        </section>
+
+
+
+        <!-- =========================
+             CONTACT / SUPPORT
+        ========================== -->
+
+        <section
+            class="contact-section"
+            id="contact"
+        >
+
+            <div class="contact-card">
+
+                <p class="section-label">
+                    SUPPORT
+                </p>
+
+                <h2>
+                    Need Help?
+                </h2>
+
+                <p>
+                    Having trouble with voter login,
+                    registration, or biometric verification?
+                    Contact the system administrator for assistance.
+                </p>
+
+
+                <a
+                    href="mailto:support@lckpvt.com"
+                    class="dashboard-button"
+                >
+                    Contact Support
+                </a>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+
+    <!-- =========================
+         FOOTER
+    ========================== -->
+
+    <footer>
+
+        <div class="footer-content">
+
+            <div>
+
+                <strong>
+                    🗳️ Biometric Voting System
+                </strong>
+
+                <p>
+                    Secure and smart digital voting.
+                </p>
+
+            </div>
+
+
+            <div class="footer-links">
+
+                <a href="#home">
+                    Home
+                </a>
+
+                <a href="#how-it-works">
+                    How It Works
+                </a>
+
+                <a href="#elections">
+                    Elections
+                </a>
+
+                <a href="#about">
+                    About
+                </a>
+
+                <a href="#contact">
+                    Contact
+                </a>
+
+            </div>
+
+        </div>
+
+
+        <div class="footer-bottom">
+
+            <p>
+                © 2026 Biometric Voting System
+                | MCA Minor Project
+            </p>
+
+        </div>
+
+    </footer>
+
+
+
+</body>
+
+</html>
