@@ -3,227 +3,142 @@
 
 <head>
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Admin Dashboard - Biometric Voting System</title>
-
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
 <body>
-
     <!-- Navbar -->
-
     <header class="navbar">
-
         <div class="nav-container">
+            <a href="{{ url_for('admin_dashboard') }}" class="logo">
+                <span class="logo-icon">📋</span>
+                <span class="logo-text">Biometric Voting System</span>
+            </a>
 
-            <div class="logo">
-                📋 Biometric Voting System
-            </div>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+            </button>
 
-            <nav>
-
-                <a href="{{ url_for('admin_dashboard') }}">
-                    Dashboard
-                </a>
-
-                <a href="{{ url_for('admin_logout') }}">
-                    Logout
-                </a>
-
+            <nav id="nav-menu">
+                <a href="{{ url_for('admin_dashboard') }}" class="active">Dashboard</a>
+                <a href="{{ url_for('admin_elections') }}">Elections</a>
+                <a href="{{ url_for('admin_candidates') }}">Candidates</a>
+                <a href="{{ url_for('admin_voters') }}">Voters</a>
+                <a href="{{ url_for('admin_results') }}">Results</a>
+                <a href="{{ url_for('admin_profile') }}">Profile</a>
+                <a href="{{ url_for('admin_logout') }}">Logout</a>
             </nav>
-
         </div>
-
     </header>
 
-
     <!-- Admin Dashboard -->
-
     <main class="dashboard-page">
-
         <div class="dashboard-container">
-
-
             <!-- Welcome -->
-
             <section class="dashboard-welcome">
-
                 <div>
-
-                    <p class="dashboard-label">
-                        ADMINISTRATOR DASHBOARD
-                    </p>
-
-                    <h1>
-                        Welcome, Admin 👋
-                    </h1>
-
-                    <p>
-                        Manage elections, candidates and voters.
-                    </p>
-
+                    <p class="dashboard-label">ELECTION COMMISSION CONTROL CENTER</p>
+                    <h1>Administrator Dashboard 🛡️</h1>
+                    <p>Centralized console for election lifecycles, candidate nominations, voter authorization, and cryptographic tallying.</p>
                 </div>
-
 
                 <div class="voter-badge">
-                    🛡️
-                    <span>Administrator</span>
+                    <span>🛡️ System Authority</span>
                 </div>
-
             </section>
 
-
             <!-- Management Cards -->
-
             <section class="dashboard-cards">
-
-
                 <!-- Election Management -->
-
                 <div class="dashboard-card">
-
-                    <div class="dashboard-card-icon">
-                        🗳️
-                    </div>
-
-                    <h3>
-                        Election Management
-                    </h3>
-
-                    <p>
-                        Create and manage elections.
-                    </p>
-
+                    <div class="dashboard-card-icon">🗳️</div>
+                    <h3>Election Management</h3>
+                    <p>Create new electoral events, schedule polling windows, and transition statuses (Upcoming, Active, Completed).</p>
                     <a href="{{ url_for('admin_elections') }}" class="dashboard-button">
                         Manage Elections
                     </a>
-
                 </div>
 
-
                 <!-- Candidate Management -->
-
                 <div class="dashboard-card">
-
-                    <div class="dashboard-card-icon">
-                        👤
-                    </div>
-
-                    <h3>
-                        Candidate Management
-                    </h3>
-
-                    <p>
-                        Add and manage election candidates.
-                    </p>
-
+                    <div class="dashboard-card-icon">👤</div>
+                    <h3>Candidate Management</h3>
+                    <p>Register eligible election contestants with statutory age verification ($\ge 25$ years) and assign official ballot symbols.</p>
                     <a href="{{ url_for('admin_candidates') }}" class="dashboard-button">
                         Manage Candidates
                     </a>
-
-                </div>
-                <!-- Admin Profile -->
-
-                <div class="dashboard-card">
-
-                    <div class="dashboard-card-icon">
-                        ⚙️
-                    </div>
-
-                    <h3>
-                        Admin Profile
-                    </h3>
-
-                    <p>
-                        Manage your account details and password.
-                    </p>
-
-                    <a href="{{ url_for('admin_profile') }}" class="dashboard-button">
-                        Manage Profile
-                    </a>
-
                 </div>
 
                 <!-- Voter Management -->
-
                 <div class="dashboard-card">
-
-                    <div class="dashboard-card-icon">
-                        👥
-                    </div>
-
-                    <h3>
-                        Voter Management
-                    </h3>
-
-                    <p>
-                        View and manage registered voters.
-                    </p>
-
+                    <div class="dashboard-card-icon">👥</div>
+                    <h3>Voter Registry</h3>
+                    <p>Inspect registered electors, monitor biometric enrolment statuses, and toggle voter security authorizations.</p>
                     <a href="{{ url_for('admin_voters') }}" class="dashboard-button">
                         Manage Voters
                     </a>
-
                 </div>
 
-
-                <!-- Results -->
-
+                <!-- Election Results -->
                 <div class="dashboard-card">
-
-                    <div class="dashboard-card-icon">
-                        📊
-                    </div>
-
-                    <h3>
-                        Election Results
-                    </h3>
-
-                    <p>
-                        View voting results and statistics.
-                    </p>
-
+                    <div class="dashboard-card-icon">📊</div>
+                    <h3>Election Results</h3>
+                    <p>Review real-time anonymized ballot tallies, turnout percentages, and official constituency winner declarations.</p>
                     <a href="{{ url_for('admin_results') }}" class="dashboard-button">
                         View Results
                     </a>
-
                 </div>
 
-
+                <!-- Admin Profile -->
+                <div class="dashboard-card">
+                    <div class="dashboard-card-icon">⚙️</div>
+                    <h3>Admin Profile</h3>
+                    <p>Manage administrative account credentials, update usernames, and maintain cryptographic password security.</p>
+                    <a href="{{ url_for('admin_profile') }}" class="dashboard-button">
+                        Manage Profile
+                    </a>
+                </div>
             </section>
-
 
             <!-- System Information -->
-
-            <section class="security-card">
-
-                <div class="security-icon">
-                    🔐
-                </div>
-
+            <section class="security-card" style="margin-top: 36px;">
+                <div class="security-icon">🔐</div>
                 <div>
-
-                    <h3>
-                        Secure Administration
-                    </h3>
-
+                    <h3>Privileged Administrative Boundary</h3>
                     <p>
-                        Only authorized administrators can manage
-                        elections, voters, candidates and results.
+                        All administrative mutations are subject to role-based session authorization. Election ballots and biometric templates are immutable and protected against unauthorized tampering.
                     </p>
-
                 </div>
-
             </section>
-
-
         </div>
-
     </main>
 
+    <!-- Mobile Navigation Toggle Script -->
+    <script>
+        (function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-menu');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const isOpen = menu.classList.toggle('active');
+                    toggle.classList.toggle('active');
+                    toggle.setAttribute('aria-expanded', isOpen);
+                });
+                document.addEventListener('click', function(e) {
+                    if (!menu.contains(e.target) && !toggle.contains(e.target) && menu.classList.contains('active')) {
+                        menu.classList.remove('active');
+                        toggle.classList.remove('active');
+                        toggle.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+        })();
+    </script>
 </body>
 
 </html>

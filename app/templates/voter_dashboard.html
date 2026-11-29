@@ -4,9 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
     <title>Voter Dashboard - Biometric Voting System</title>
-
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 
@@ -14,10 +12,19 @@
     <!-- Navbar -->
     <header class="navbar">
         <div class="nav-container">
-            <div class="logo">📋 Biometric Voting System</div>
+            <a href="{{ url_for('voter_dashboard') }}" class="logo">
+                <span class="logo-icon">📋</span>
+                <span class="logo-text">Biometric Voting System</span>
+            </a>
 
-            <nav>
-                <a href="{{ url_for('voter_dashboard') }}">Dashboard</a>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+            </button>
+
+            <nav id="nav-menu">
+                <a href="{{ url_for('voter_dashboard') }}" class="active">Dashboard</a>
                 <a href="{{ url_for('voter_profile') }}">Profile</a>
                 <a href="{{ url_for('voter_logout') }}">Logout</a>
             </nav>
@@ -30,82 +37,62 @@
             <!-- Welcome -->
             <section class="dashboard-welcome">
                 <div>
-                    <p class="dashboard-label">VOTER DASHBOARD</p>
-
+                    <p class="dashboard-label">ELECTORAL ACCESS PORTAL</p>
                     <h1>Welcome, {{ session["voter_name"] }} 👋</h1>
-
-                    <p>Your voter authentication was successful.</p>
+                    <p>Your voter identity is authenticated. You can manage your profile, verify biometrics, or cast your ballot.</p>
                 </div>
 
                 <div class="voter-badge">
-                    👤
-                    <span>Verified Voter</span>
+                    <span>✓ Verified Voter</span>
                 </div>
             </section>
 
             {% with messages = get_flashed_messages() %}
             {% if messages %}
-            <div class="login-error" style="margin-bottom: 20px;">
+            <div class="login-error" style="margin-bottom: 24px;">
                 {{ messages[0] }}
             </div>
             {% endif %}
             {% endwith %}
 
-            <!-- Quick Cards -->
+            <!-- Quick Action Cards -->
             <section class="dashboard-cards">
                 <div class="dashboard-card">
                     <div class="dashboard-card-icon">👤</div>
-
                     <h3>Voter Profile</h3>
-
-                    <p>View your registered voter information.</p>
-
+                    <p>View your official electoral information, registration details, and verification status.</p>
                     <a href="{{ url_for('voter_profile') }}" class="dashboard-button secondary-dashboard">
                         View Profile
                     </a>
                 </div>
 
                 <div class="dashboard-card">
-
                     <div class="dashboard-card-icon">🔐</div>
-
                     <h3>Biometric Status</h3>
-
-                    <p>
-                        Complete face verification before voting.
-                    </p>
-
+                    <p>Complete facial anti-spoofing and liveness verification before accessing the ballot box.</p>
                     <a href="{{ url_for('face_verification') }}" class="dashboard-button face-button">
                         Verify Face
                     </a>
-
                 </div>
 
-
                 <div class="dashboard-card">
-
                     <div class="dashboard-card-icon">🗳️</div>
-
                     <h3>Cast Your Vote</h3>
-
                     {% if has_voted %}
-                    <p style="color: #28a745; font-weight: 600;">
-                        ✓ Vote recorded for active election.
+                    <p class="vote-recorded-status">
+                        ✓ Your vote has been securely recorded for the active election.
                     </p>
-
-                    <button class="dashboard-button" style="background: #6c757d; cursor: not-allowed; border: none; width: 100%;" disabled>
+                    <button class="dashboard-button vote-submitted-btn" disabled>
                         Vote Submitted
                     </button>
                     {% else %}
                     <p>
-                        Vote securely in the active election.
+                        Cast your confidential ballot securely for registered candidates in the active election.
                     </p>
-
                     <a href="{{ url_for('cast_vote') }}" class="dashboard-button vote-button">
                         Cast Your Vote
                     </a>
                     {% endif %}
-
                 </div>
             </section>
 
@@ -113,61 +100,51 @@
             <section class="election-section">
                 <div class="section-heading">
                     <div>
-                        <p class="dashboard-label">ELECTION</p>
-
+                        <p class="dashboard-label">CURRENT CONSTITUENCY</p>
                         <h2>Available Election</h2>
                     </div>
 
                     {% if election %}
-                    <span class="status-badge"> ACTIVE </span>
+                    <span class="status-badge active">✓ ACTIVE</span>
                     {% endif %}
                 </div>
 
                 {% if election %}
-
                 <div class="election-card">
                     <div class="election-icon">🗳️</div>
 
                     <div class="election-details">
                         <h3>{{ election.election_name }}</h3>
-
                         <p>{{ election.description }}</p>
 
                         <p class="election-dates">
                             <strong>Starts:</strong>
                             {{ election.start_date.strftime('%d %b %Y, %I:%M %p') }}
-                            &nbsp;&nbsp;
+                            &nbsp;&nbsp;•&nbsp;&nbsp;
                             <strong>Ends:</strong>
                             {{ election.end_date.strftime('%d %b %Y, %I:%M %p') }}
                         </p>
                     </div>
                 </div>
-
                 {% else %}
-
                 <div class="election-card">
                     <div class="election-icon">📋</div>
 
                     <div class="election-details">
-                        <h3>No active election</h3>
-
-                        <p>There is currently no active election available.</p>
+                        <h3>No Active Election</h3>
+                        <p>There is currently no active election available in your constituency.</p>
                     </div>
                 </div>
-
                 {% endif %}
             </section>
 
             <!-- Candidates -->
-
             {% if election and candidates %}
-
-            <section class="candidates-section">
-                <div class="candidates-heading">
+            <section class="candidates-section" style="margin-top: 36px;">
+                <div class="section-heading">
                     <div>
-                        <p class="dashboard-label">CANDIDATES</p>
-
-                        <h2>Choose Your Candidate</h2>
+                        <p class="dashboard-label">CONTESTING CANDIDATES</p>
+                        <h2>Election Candidates</h2>
                     </div>
 
                     <span class="candidate-count">
@@ -177,44 +154,59 @@
 
                 <div class="candidate-grid">
                     {% for candidate in candidates %}
-
                     <div class="candidate-card">
                         <div class="candidate-symbol">{{ candidate.symbol or "🗳️" }}</div>
 
                         <div class="candidate-info">
                             <h3>{{ candidate.candidate_name }}</h3>
-
                             <p class="candidate-party">
                                 {{ candidate.party_name or "Independent" }}
                             </p>
-
                             {% if candidate.description %}
                             <p class="candidate-description">{{ candidate.description }}</p>
                             {% endif %}
                         </div>
                     </div>
-
                     {% endfor %}
                 </div>
             </section>
-
             {% endif %}
 
-            <!-- Security -->
-            <section class="security-card">
+            <!-- Security Notice -->
+            <section class="security-card" style="margin-top: 36px;">
                 <div class="security-icon">🔒</div>
-
                 <div>
-                    <h3>Secure Voting</h3>
-
+                    <h3>Cryptographically Protected Ballot</h3>
                     <p>
-                        Your vote can only be submitted after successful voter and
-                        biometric verification.
+                        Your vote is submitted through end-to-end anonymization. Candidate selection is strictly confidential and decoupled from your biometric identifier.
                     </p>
                 </div>
             </section>
         </div>
     </main>
+
+    <!-- Mobile Navigation Toggle Script -->
+    <script>
+        (function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-menu');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const isOpen = menu.classList.toggle('active');
+                    toggle.classList.toggle('active');
+                    toggle.setAttribute('aria-expanded', isOpen);
+                });
+                document.addEventListener('click', function(e) {
+                    if (!menu.contains(e.target) && !toggle.contains(e.target) && menu.classList.contains('active')) {
+                        menu.classList.remove('active');
+                        toggle.classList.remove('active');
+                        toggle.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+        })();
+    </script>
 </body>
 
 </html>

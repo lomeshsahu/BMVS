@@ -2,381 +2,239 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Election Results - Biometric Voting System</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
-
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
 <body>
-
     <!-- Navbar -->
-
     <header class="navbar">
-
         <div class="nav-container">
-
-            <div class="logo">
-                📋 Biometric Voting System
-            </div>
-
-            <nav>
-
-                <a href="{{ url_for('admin_dashboard') }}">
-                    Dashboard
-                </a>
-
-                <a href="{{ url_for('admin_logout') }}">
-                    Logout
-                </a>
-
-            </nav>
-
-        </div>
-
-    </header>
-
-
-    <!-- Results -->
-
-    <main class="dashboard-page">
-
-        <div class="dashboard-container">
-
-
-            <!-- Header -->
-
-            <section class="dashboard-welcome">
-
-                <div>
-
-                    <p class="dashboard-label">
-                        ADMINISTRATION
-                    </p>
-
-                    <h1>
-                        Election Results 📊
-                    </h1>
-
-                    <p>
-                        View election voting results and statistics.
-                    </p>
-
-                </div>
-
-            </section>
-
-
-            <!-- Election Selector -->
-
-            <section class="dashboard-card"
-                     style="margin-bottom: 30px;">
-
-                <div class="dashboard-card-icon">
-                    🗳️
-                </div>
-
-                <h2>
-                    Select Election
-                </h2>
-
-                <form method="GET"
-                      action="{{ url_for('admin_results') }}">
-
-                    <div class="form-group">
-
-                        <label for="election_id">
-                            Election
-                        </label>
-
-                        <select
-                            id="election_id"
-                            name="election_id"
-                            onchange="this.form.submit()">
-
-                            {% for item in elections %}
-
-                            <option
-                                value="{{ item.election_id }}"
-                                {% if election and item.election_id == election.election_id %}
-                                selected
-                                {% endif %}>
-
-                                {{ item.election_name }}
-
-                                ({{ item.status }})
-
-                            </option>
-
-                            {% endfor %}
-
-                        </select>
-
-                    </div>
-
-                </form>
-
-            </section>
-
-
-            {% if election %}
-
-
-            <!-- Election Information -->
-
-            <section class="election-card">
-
-                <div class="election-icon">
-                    🗳️
-                </div>
-
-                <div class="election-details">
-
-                    <h3>
-                        {{ election.election_name }}
-                    </h3>
-
-                    <p>
-                        {{ election.description }}
-                    </p>
-
-                    <p class="election-dates">
-
-                        <strong>
-                            Starts:
-                        </strong>
-
-                        {{ election.start_date.strftime(
-                            '%d %b %Y, %I:%M %p'
-                        ) }}
-
-                        &nbsp;&nbsp;
-
-                        <strong>
-                            Ends:
-                        </strong>
-
-                        {{ election.end_date.strftime(
-                            '%d %b %Y, %I:%M %p'
-                        ) }}
-
-                    </p>
-
-                </div>
-
-            </section>
-
-
-            <!-- Total Votes -->
-
-            <section class="dashboard-cards"
-                     style="margin-top: 30px;">
-
-                <div class="dashboard-card">
-
-                    <div class="dashboard-card-icon">
-                        🗳️
-                    </div>
-
-                    <h3>
-                        Total Votes
-                    </h3>
-
-                    <p style="font-size: 32px; font-weight: bold;">
-                        {{ total_votes }}
-                    </p>
-
-                </div>
-
-
-                <div class="dashboard-card">
-
-                    <div class="dashboard-card-icon">
-                        👥
-                    </div>
-
-                    <h3>
-                        Candidates
-                    </h3>
-
-                    <p style="font-size: 32px; font-weight: bold;">
-                        {{ results|length }}
-                    </p>
-
-                </div>
-
-            </section>
-
-
-            <!-- Winner -->
-
-            {% if winner %}
-
-            <section class="security-card"
-                     style="margin-top: 30px;">
-
-                <div class="security-icon">
-                    🏆
-                </div>
-
-                <div>
-
-                    <h3>
-                        Current Winner
-                    </h3>
-
-                    <p>
-
-                        <strong>
-                            {{ winner.candidate.candidate_name }}
-                        </strong>
-
-                        — {{ winner.vote_count }} votes
-
-                    </p>
-
-                </div>
-
-            </section>
-
-            {% endif %}
-
-
-            <!-- Candidate Results -->
-
-            <section class="dashboard-card"
-                     style="margin-top: 30px;">
-
-                <div class="dashboard-card-icon">
-                    📊
-                </div>
-
-                <h2>
-                    Candidate Results
-                </h2>
-
-                {% if results %}
-
-                    {% for item in results %}
-
-                    <div class="election-card"
-                         style="margin-top: 20px;">
-
-                        <div class="election-icon">
-
-                            {{ item.candidate.symbol or "🗳️" }}
-
-                        </div>
-
-
-                        <div class="election-details">
-
-                            <h3>
-                                {{ item.candidate.candidate_name }}
-                            </h3>
-
-                            <p>
-                                {{ item.candidate.party_name or "Independent" }}
-                            </p>
-
-                            <p>
-
-                                <strong>
-                                    Votes:
-                                </strong>
-
-                                {{ item.vote_count }}
-
-                                &nbsp;&nbsp;
-
-                                <strong>
-                                    Percentage:
-                                </strong>
-
-                                {{ item.percentage }}%
-
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                    {% endfor %}
-
-                {% else %}
-
-                    <div class="election-card"
-                         style="margin-top: 20px;">
-
-                        <div class="election-icon">
-                            📋
-                        </div>
-
-                        <div class="election-details">
-
-                            <h3>
-                                No Candidates
-                            </h3>
-
-                            <p>
-                                No candidates are registered for this election.
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                {% endif %}
-
-            </section>
-
-
-            {% else %}
-
-            <section class="security-card">
-
-                <div class="security-icon">
-                    📋
-                </div>
-
-                <div>
-
-                    <h3>
-                        No Election Available
-                    </h3>
-
-                    <p>
-                        There are currently no elections in the system.
-                    </p>
-
-                </div>
-
-            </section>
-
-            {% endif %}
-
-
-            <!-- Back -->
-
-            <a href="{{ url_for('admin_dashboard') }}"
-               class="back-link">
-
-                ← Back to Admin Dashboard
-
+            <a href="{{ url_for('admin_dashboard') }}" class="logo">
+                <span class="logo-icon">📋</span>
+                <span class="logo-text">Biometric Voting System</span>
             </a>
 
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+            </button>
 
+            <nav id="nav-menu">
+                <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('admin_elections') }}">Elections</a>
+                <a href="{{ url_for('admin_candidates') }}">Candidates</a>
+                <a href="{{ url_for('admin_voters') }}">Voters</a>
+                <a href="{{ url_for('admin_results') }}" class="active">Results</a>
+                <a href="{{ url_for('admin_profile') }}">Profile</a>
+                <a href="{{ url_for('admin_logout') }}">Logout</a>
+            </nav>
         </div>
+    </header>
 
+    <!-- Results -->
+    <main class="dashboard-page">
+        <div class="dashboard-container">
+            <!-- Header -->
+            <section class="dashboard-welcome">
+                <div>
+                    <p class="dashboard-label">ELECTORAL TALLY &amp; TABULATION</p>
+                    <h1>Official Election Results 📊</h1>
+                    <p>Cryptographically audited vote tallies, turnout percentages, and official candidate standings.</p>
+                </div>
+
+                <div class="voter-badge">
+                    <span>🛡️ Tabulation Audit</span>
+                </div>
+            </section>
+
+            <!-- Election Selector -->
+            <section class="dashboard-card" style="margin-bottom: 30px;">
+                <div class="dashboard-card-icon">🗳️</div>
+                <h2>Filter by Election Contest</h2>
+                <p>Select a scheduled or completed election to inspect ballot statistics.</p>
+
+                <form method="GET" action="{{ url_for('admin_results') }}" style="margin-top: 16px;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="election_id">Active or Historical Election Contest</label>
+                        <select id="election_id" name="election_id" onchange="this.form.submit()">
+                            {% for item in elections %}
+                            <option value="{{ item.election_id }}"
+                                {% if election and item.election_id == election.election_id %}selected{% endif %}>
+                                {{ item.election_name }} ({{ item.status }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </form>
+            </section>
+
+            {% if election %}
+            <!-- Election Metadata Card -->
+            <section class="election-card" style="margin-bottom: 30px;">
+                <div class="election-icon">🗳️</div>
+                <div class="election-details" style="flex: 1;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
+                        <div>
+                            <h3 style="margin-bottom: 4px;">{{ election.election_name }}</h3>
+                            <p style="color: var(--text-secondary); margin-bottom: 8px;">{{ election.description }}</p>
+                        </div>
+
+                        {% if election.status == "ACTIVE" %}
+                        <span class="badge badge-active">✓ Polling In Progress</span>
+                        {% elif election.status == "COMPLETED" %}
+                        <span class="badge badge-completed">🏁 Polling Concluded</span>
+                        {% else %}
+                        <span class="badge badge-upcoming">⏳ Scheduled Upcoming</span>
+                        {% endif %}
+                    </div>
+
+                    <p class="election-dates">
+                        <strong>Polling Window:</strong>
+                        {{ election.start_date.strftime('%d %b %Y, %I:%M %p') }}
+                        &nbsp;—&nbsp;
+                        {{ election.end_date.strftime('%d %b %Y, %I:%M %p') }}
+                    </p>
+                </div>
+            </section>
+
+            <!-- Total Metrics Row -->
+            <section class="dashboard-cards" style="margin-bottom: 30px;">
+                <div class="dashboard-card">
+                    <div class="dashboard-card-icon">🗳️</div>
+                    <h3>Total Ballots Cast</h3>
+                    <p class="metric-number" style="color: var(--green-primary);">{{ total_votes }}</p>
+                    <p class="card-subtext">Verified anonymous ballots in ledger</p>
+                </div>
+
+                <div class="dashboard-card">
+                    <div class="dashboard-card-icon">👥</div>
+                    <h3>Contesting Candidates</h3>
+                    <p class="metric-number" style="color: var(--gold-primary);">{{ results|length }}</p>
+                    <p class="card-subtext">Nominated contestants on ballot</p>
+                </div>
+            </section>
+
+            <!-- Winner Announcement (if applicable) -->
+            {% if winner %}
+            <section class="security-card winner-card" style="margin-bottom: 30px;">
+                <div class="security-icon" style="background: rgba(255, 198, 41, 0.2); font-size: 32px;">🏆</div>
+                <div style="flex: 1;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                        <span class="winner-badge">🏆 Leading / Declared Winner</span>
+                        <span style="font-size: 14px; color: var(--gold-primary); font-weight: 700;">{{ winner.percentage }}% of total vote</span>
+                    </div>
+
+                    <h2 style="font-size: 24px; color: var(--text-primary); margin: 8px 0 4px;">
+                        {{ winner.candidate.candidate_name }}
+                    </h2>
+                    <p style="color: var(--text-secondary); font-size: 15px; margin: 0;">
+                        Affiliation: <strong>{{ winner.candidate.party_name or "Independent" }}</strong>
+                        &nbsp;&nbsp;•&nbsp;&nbsp;
+                        Secured: <strong>{{ winner.vote_count }}</strong> verified votes
+                    </p>
+                </div>
+            </section>
+            {% endif %}
+
+            <!-- Candidate Standings Breakdown -->
+            <section class="dashboard-card">
+                <div class="dashboard-card-icon">📊</div>
+                <div class="section-heading" style="margin-bottom: 20px;">
+                    <div>
+                        <h2>Detailed Vote Breakdown</h2>
+                        <p style="color: var(--text-secondary); margin: 4px 0 0;">Anonymously aggregated vote tallies per contestant.</p>
+                    </div>
+                </div>
+
+                {% if results %}
+                <div style="display: flex; flex-direction: column; gap: 20px;">
+                    {% for item in results %}
+                    <div class="election-card" style="background: var(--bg-elevated); border: 1px solid var(--border-color);">
+                        <div class="election-icon">
+                            {{ item.candidate.symbol or "🗳️" }}
+                        </div>
+
+                        <div class="election-details" style="flex: 1;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                                <div>
+                                    <h3 style="margin-bottom: 2px;">{{ item.candidate.candidate_name }}</h3>
+                                    <p style="color: var(--gold-primary); font-size: 14px; margin: 0;">
+                                        {{ item.candidate.party_name or "Independent" }}
+                                    </p>
+                                </div>
+
+                                <div style="text-align: right;">
+                                    <span style="font-size: 20px; font-weight: 800; color: var(--green-primary);">
+                                        {{ item.vote_count }} <span style="font-size: 13px; font-weight: 600; color: var(--text-secondary);">votes</span>
+                                    </span>
+                                    <span style="display: block; font-size: 13px; font-weight: 700; color: var(--gold-primary);">
+                                        {{ item.percentage }}%
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Visual Share Progress Bar -->
+                            <div class="results-bar-container">
+                                <div class="results-bar-fill" style="width: {{ item.percentage }}%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="election-card">
+                    <div class="election-icon">📋</div>
+                    <div class="election-details">
+                        <h3>No Candidates Registered</h3>
+                        <p>No candidates are registered for this election contest.</p>
+                    </div>
+                </div>
+                {% endif %}
+            </section>
+            {% else %}
+            <!-- No Elections State -->
+            <section class="security-card">
+                <div class="security-icon">📋</div>
+                <div>
+                    <h3>No Elections Available</h3>
+                    <p>There are currently no active or historical elections configured in the database.</p>
+                </div>
+            </section>
+            {% endif %}
+
+            <!-- Back -->
+            <a href="{{ url_for('admin_dashboard') }}" class="back-link" style="margin-top: 24px;">
+                ← Back to Admin Dashboard
+            </a>
+        </div>
     </main>
 
+    <!-- Mobile Navigation Toggle Script -->
+    <script>
+        (function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-menu');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const isOpen = menu.classList.toggle('active');
+                    toggle.classList.toggle('active');
+                    toggle.setAttribute('aria-expanded', isOpen);
+                });
+                document.addEventListener('click', function(e) {
+                    if (!menu.contains(e.target) && !toggle.contains(e.target) && menu.classList.contains('active')) {
+                        menu.classList.remove('active');
+                        toggle.classList.remove('active');
+                        toggle.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+        })();
+    </script>
 </body>
 
 </html>

@@ -2,325 +2,315 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Candidate Management - Biometric Voting System</title>
-
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-
 </head>
 
 <body>
-
     <!-- Navbar -->
-
     <header class="navbar">
-
         <div class="nav-container">
+            <a href="{{ url_for('admin_dashboard') }}" class="logo">
+                <span class="logo-icon">📋</span>
+                <span class="logo-text">Biometric Voting System</span>
+            </a>
 
-            <div class="logo">
-                📋 Biometric Voting System
-            </div>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+            </button>
 
-            <nav>
-
-                <a href="{{ url_for('admin_dashboard') }}">
-                    Dashboard
-                </a>
-
-                <a href="{{ url_for('admin_logout') }}">
-                    Logout
-                </a>
-
+            <nav id="nav-menu">
+                <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('admin_elections') }}">Elections</a>
+                <a href="{{ url_for('admin_candidates') }}" class="active">Candidates</a>
+                <a href="{{ url_for('admin_voters') }}">Voters</a>
+                <a href="{{ url_for('admin_results') }}">Results</a>
+                <a href="{{ url_for('admin_profile') }}">Profile</a>
+                <a href="{{ url_for('admin_logout') }}">Logout</a>
             </nav>
-
         </div>
-
     </header>
 
-
     <!-- Candidate Management -->
-
     <main class="dashboard-page">
-
         <div class="dashboard-container">
-
-
             <!-- Header -->
-
             <section class="dashboard-welcome">
-
                 <div>
-
-                    <p class="dashboard-label">
-                        ADMINISTRATION
-                    </p>
-
-                    <h1>
-                        Candidate Management 👤
-                    </h1>
-
-                    <p>
-                        Add and manage candidates for elections.
-                    </p>
-
+                    <p class="dashboard-label">ELECTORAL NOMINATIONS</p>
+                    <h1>Candidate Management 👤</h1>
+                    <p>Register qualified election contestants with statutory age scrutiny and manage official ballot symbols.</p>
                 </div>
 
+                <div class="voter-badge">
+                    <span>🛡️ Candidate Scrutiny</span>
+                </div>
             </section>
 
             {% with messages = get_flashed_messages() %}
             {% if messages %}
-            <div class="login-error" style="margin-bottom: 20px;">
+            <div class="login-error" style="margin-bottom: 24px;">
                 {{ messages[0] }}
             </div>
             {% endif %}
             {% endwith %}
 
-            <!-- Add Candidate -->
-
+            <!-- Add Candidate Form -->
             <section class="dashboard-card" style="margin-bottom: 30px;">
+                <div class="dashboard-card-icon">➕</div>
+                <h2>Register New Candidate</h2>
+                <p>Select the targeted election contest and enter nomination credentials.</p>
 
-                <div class="dashboard-card-icon">
-                    ➕
-                </div>
-
-                <h2>
-                    Add New Candidate
-                </h2>
-
-                <p>
-                    Select an election and enter candidate details.
-                </p>
-
-
-                <form method="POST" action="{{ url_for('admin_candidates') }}">
-
-
-                    <!-- Election -->
-
+                <form method="POST" action="{{ url_for('admin_candidates') }}" style="margin-top: 20px;">
+                    <!-- Election Selection -->
                     <div class="form-group">
-
-                        <label for="election_id">
-                            Election
-                        </label>
-
+                        <label for="election_id">Target Election Contest *</label>
                         <select id="election_id" name="election_id" required>
-
-                            <option value="">
-                                Select Election
-                            </option>
-
+                            <option value="">-- Select Scheduled Election --</option>
                             {% for election in elections %}
-
-                            <option value="{{ election.election_id }}">
-
-                                {{ election.election_name }}
-
-                                ({{ election.status }})
-
+                            <option value="{{ election.election_id }}"
+                                    data-scrutiny-date="{{ (election.scrutiny_date if election.scrutiny_date is defined and election.scrutiny_date else election.start_date).strftime('%Y-%m-%d') }}">
+                                {{ election.election_name }} ({{ election.status }})
                             </option>
-
                             {% endfor %}
-
                         </select>
-
                     </div>
-
 
                     <!-- Candidate Name -->
-
                     <div class="form-group">
-
-                        <label for="candidate_name">
-                            Candidate Name
-                        </label>
-
-                        <input type="text" id="candidate_name" name="candidate_name" placeholder="Enter candidate name"
-                            required>
-
+                        <label for="candidate_name">Full Candidate Name *</label>
+                        <input type="text" id="candidate_name" name="candidate_name" placeholder="e.g. Rajesh Kumar Sharma" required>
                     </div>
 
-
-                    <!-- Party -->
-
+                    <!-- Candidate Date of Birth (Statutory Age Requirement: Minimum 25 years) -->
                     <div class="form-group">
-
-                        <label for="party_name">
-                            Party / Group Name
-                        </label>
-
-                        <input type="text" id="party_name" name="party_name" placeholder="Enter party or group name">
-
+                        <label for="candidate_dob">Candidate Date of Birth *</label>
+                        <input type="date" id="candidate_dob" name="date_of_birth" required>
+                        <small id="candidate-dob-helper" style="display: block; margin-top: 6px; font-size: 13px; color: var(--text-secondary); line-height: 1.4;">
+                            ⚖️ Candidate must have attained at least 25 years of age on the date of scrutiny of nomination papers under Article 84(b)/173(b) of the Constitution of India and Section 36(2)(a) of the Representation of the People Act, 1951.
+                        </small>
+                        <div id="candidate-dob-feedback" style="display: none; margin-top: 6px; font-size: 13px; font-weight: 600;"></div>
                     </div>
 
-
-                    <!-- Symbol -->
-
+                    <!-- Party Affiliation -->
                     <div class="form-group">
-
-                        <label for="symbol">
-                            Election Symbol
-                        </label>
-
-                        <input type="text" id="symbol" name="symbol" placeholder="Example: ⭐">
-
+                        <label for="party_name">Party / Political Group Name</label>
+                        <input type="text" id="party_name" name="party_name" placeholder="e.g. Democratic Alliance (or leave blank for Independent)">
                     </div>
 
+                    <!-- Election Symbol -->
+                    <div class="form-group">
+                        <label for="symbol">Ballot Symbol (Icon or Name)</label>
+                        <input type="text" id="symbol" name="symbol" placeholder="e.g. ☀️, 🦅, ⚖️, or Star">
+                    </div>
 
                     <!-- Description -->
-
                     <div class="form-group">
-
-                        <label for="description">
-                            Description
-                        </label>
-
-                        <textarea id="description" name="description" rows="4"
-                            placeholder="Enter candidate description"></textarea>
-
+                        <label for="description">Nomination Summary &amp; Agenda</label>
+                        <textarea id="description" name="description" rows="3" placeholder="Brief manifesto or candidate profile for voter reference..."></textarea>
                     </div>
 
-
-                    <button type="submit" class="dashboard-button">
-
-                        ➕ Add Candidate
-
+                    <button type="submit" class="dashboard-button" style="margin-top: 10px;">
+                        ➕ Register Nominated Candidate
                     </button>
-
                 </form>
-
             </section>
-
 
             <!-- Existing Candidates -->
-
             <section class="dashboard-card">
-
-                <div class="dashboard-card-icon">
-                    👥
+                <div class="dashboard-card-icon">👥</div>
+                <div class="section-heading" style="margin-bottom: 16px;">
+                    <div>
+                        <h2>Nominated Candidates List</h2>
+                        <p style="color: var(--text-secondary); margin: 4px 0 0;">Candidates currently validated and registered in the election database.</p>
+                    </div>
+                    {% if candidates %}
+                    <span class="candidate-count">{{ candidates|length }} Candidates</span>
+                    {% endif %}
                 </div>
-
-                <h2>
-                    Existing Candidates
-                </h2>
-
-                <p>
-                    Candidates currently registered in the system.
-                </p>
-
 
                 {% if candidates %}
+                <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 16px;">
+                    {% for candidate in candidates %}
+                    <div class="election-card">
+                        <div class="election-icon">
+                            {{ candidate.symbol or "🗳️" }}
+                        </div>
 
-                {% for candidate in candidates %}
+                        <div class="election-details" style="flex: 1;">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
+                                <div>
+                                    <h3 style="margin-bottom: 4px;">{{ candidate.candidate_name }}</h3>
+                                    <p style="color: var(--gold-primary); font-weight: 600; margin-bottom: 6px;">
+                                        {{ candidate.party_name or "Independent Candidate" }}
+                                    </p>
+                                </div>
+                                <span class="badge badge-active">Contestant</span>
+                            </div>
 
-                <div class="election-card" style="margin-top: 20px;">
+                            <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 6px;">
+                                <strong>Election Contest:</strong> {{ candidate.election.election_name if candidate.election else "N/A" }}
+                                {% if candidate.date_of_birth %}
+                                &nbsp;&nbsp;•&nbsp;&nbsp;<strong>DOB:</strong> {{ candidate.date_of_birth.strftime('%d %b %Y') }}
+                                {% endif %}
+                            </p>
 
-                    <div class="election-icon">
+                            {% if candidate.description %}
+                            <p style="color: var(--text-muted); font-size: 13px; line-height: 1.5; margin-bottom: 12px;">
+                                {{ candidate.description }}
+                            </p>
+                            {% endif %}
 
-                        {{ candidate.symbol or "🗳️" }}
+                            <!-- Action Buttons -->
+                            <div class="action-btn-group">
+                                <a href="{{ url_for('edit_candidate', candidate_id=candidate.candidate_id) }}" class="btn-sm btn-sm-outline">
+                                    ✏️ Edit Candidate
+                                </a>
 
+                                <form method="POST" action="{{ url_for('delete_candidate', candidate_id=candidate.candidate_id) }}"
+                                      style="display: inline; margin: 0;"
+                                      onsubmit="return confirm('Are you sure you want to delete this candidate?');">
+                                    <button type="submit" class="btn-sm btn-sm-danger">
+                                        🗑️ Delete Candidate
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
                     </div>
-
-
-                    <div class="election-details">
-
-                        <h3>
-                            {{ candidate.candidate_name }}
-                        </h3>
-
-                        <p>
-
-                            <strong>
-                                Party:
-                            </strong>
-
-                            {{ candidate.party_name or "Independent" }}
-
-                        </p>
-
-
-                        {% if candidate.description %}
-
-                        <p>
-                            {{ candidate.description }}
-                        </p>
-
-                        {% endif %}
-
-
-                        <p>
-
-                            <strong>
-                                Election:
-                            </strong>
-
-                            {{ candidate.election.election_name }}
-
-                        </p>
-
-                        <form method="POST"
-                            action="{{ url_for('delete_candidate', candidate_id=candidate.candidate_id) }}"
-                            style="margin-top: 15px;"
-                            onsubmit="return confirm('Are you sure you want to delete this candidate?');">
-
-                            <button type="submit" class="dashboard-button">
-
-                                🗑️ Delete Candidate
-
-                            </button>
-
-                        </form>
-
-                    </div>
-
+                    {% endfor %}
                 </div>
-
-                {% endfor %}
-
                 {% else %}
-
-                <div class="election-card" style="margin-top: 20px;">
-
-                    <div class="election-icon">
-                        📋
-                    </div>
-
+                <div class="election-card" style="margin-top: 16px;">
+                    <div class="election-icon">📋</div>
                     <div class="election-details">
-
-                        <h3>
-                            No Candidates Found
-                        </h3>
-
-                        <p>
-                            Add your first candidate using
-                            the form above.
-                        </p>
-
+                        <h3>No Candidates Registered</h3>
+                        <p>No candidates have been nominated yet. Add your first contestant using the registration form above.</p>
                     </div>
-
                 </div>
-
                 {% endif %}
-
             </section>
 
-
             <!-- Back -->
-
-            <a href="{{ url_for('admin_dashboard') }}" class="back-link">
-
+            <a href="{{ url_for('admin_dashboard') }}" class="back-link" style="margin-top: 24px;">
                 ← Back to Admin Dashboard
-
             </a>
-
-
         </div>
-
     </main>
 
+    <!-- Client-Side Candidate Age Validation & Navigation Scripts -->
+    <script>
+        (function() {
+            // Mobile navigation toggle
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-menu');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const isOpen = menu.classList.toggle('active');
+                    toggle.classList.toggle('active');
+                    toggle.setAttribute('aria-expanded', isOpen);
+                });
+                document.addEventListener('click', function(e) {
+                    if (!menu.contains(e.target) && !toggle.contains(e.target) && menu.classList.contains('active')) {
+                        menu.classList.remove('active');
+                        toggle.classList.remove('active');
+                        toggle.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+
+            // Statutory Candidate Age Validation (>= 25 Years)
+            const electionSelect = document.getElementById('election_id');
+            const dobInput = document.getElementById('candidate_dob');
+            const dobFeedback = document.getElementById('candidate-dob-feedback');
+            const form = dobInput ? dobInput.closest('form') : null;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            const todayStr = today.toISOString().split('T')[0];
+            if (dobInput) {
+                dobInput.setAttribute('max', todayStr);
+            }
+
+            function getSelectedScrutinyDate() {
+                if (!electionSelect || electionSelect.selectedIndex <= 0) return null;
+                const opt = electionSelect.options[electionSelect.selectedIndex];
+                const dateStr = opt.getAttribute('data-scrutiny-date');
+                if (!dateStr) return null;
+                return {
+                    str: dateStr,
+                    date: new Date(dateStr + "T00:00:00")
+                };
+            }
+
+            function validateCandidateAge() {
+                if (!dobInput || !dobInput.value) {
+                    if (dobFeedback) dobFeedback.style.display = 'none';
+                    return false;
+                }
+
+                const dob = new Date(dobInput.value + "T00:00:00");
+                if (isNaN(dob.getTime())) {
+                    showFeedback("❌ Invalid candidate date of birth format.", false);
+                    return false;
+                }
+
+                if (dob > today) {
+                    showFeedback("❌ Candidate date of birth cannot be in the future.", false);
+                    return false;
+                }
+
+                const scrutiny = getSelectedScrutinyDate();
+                if (!scrutiny) {
+                    showFeedback("ℹ️ Please select an election to verify statutory age on scrutiny date.", true);
+                    return true;
+                }
+
+                let age = scrutiny.date.getFullYear() - dob.getFullYear();
+                const mDiff = scrutiny.date.getMonth() - dob.getMonth();
+                const dDiff = scrutiny.date.getDate() - dob.getDate();
+                if (mDiff < 0 || (mDiff === 0 && dDiff < 0)) {
+                    age--;
+                }
+
+                if (age < 25) {
+                    showFeedback(`❌ Ineligible candidate: Must be at least 25 years old on scrutiny date (${scrutiny.str}) under Article 84(b)/173(b) of Constitution & Sec 36(2)(a) RP Act 1951. Calculated age: ${age} year(s).`, false);
+                    return false;
+                } else {
+                    showFeedback(`✅ Candidate Eligible: Age ${age} years on nomination scrutiny date (${scrutiny.str}).`, true);
+                    return true;
+                }
+            }
+
+            function showFeedback(message, isSuccess) {
+                if (!dobFeedback) return;
+                dobFeedback.style.display = 'block';
+                dobFeedback.textContent = message;
+                dobFeedback.style.color = isSuccess ? 'var(--green-primary, #00B875)' : '#FF4B4B';
+            }
+
+            if (dobInput) {
+                dobInput.addEventListener('change', validateCandidateAge);
+                dobInput.addEventListener('input', validateCandidateAge);
+            }
+            if (electionSelect) {
+                electionSelect.addEventListener('change', validateCandidateAge);
+            }
+
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    if (!validateCandidateAge()) {
+                        e.preventDefault();
+                        if (dobInput) dobInput.focus();
+                    }
+                });
+            }
+        })();
+    </script>
 </body>
 
 </html>

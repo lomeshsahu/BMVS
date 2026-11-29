@@ -1,24 +1,93 @@
-# Python
+# =============================================================================
+# Git Ignore Configuration - Biometric Voting System
+# =============================================================================
+
+# 1. Python Virtual Environments & Packages
 .venv/
+venv/
+env/
+ENV/
+build/
+dist/
+*.egg-info/
+
+# 2. Bytecode & Cache Files
 __pycache__/
-*.pyc
-*.pyo
-
-# Environment / secrets
-.env
-
-# Biometric data
-face_data/
-
-# Database backups / dumps
-database/*.sql
-
-# Generated files
-*.db
-
-# Testing / temporary files
-scratch/
+*.py[cod]
+*$py.class
+*.so
 .pytest_cache/
+.coverage
+htmlcov/
 
-# VS Code
+# 3. Environment Secrets & Credentials (STRICT)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.cert
+
+# 4. Biometric Data & Captured Facial Images (PRIVACY & SECURITY)
+face_data/*
+!face_data/.gitkeep
+*.jpg
+*.jpeg
+*.png
+!app/static/**/*.jpg
+!app/static/**/*.png
+!app/static/**/*.svg
+!app/static/**/*.ico
+!docs/screenshots/**/*.png
+!docs/screenshots/**/*.jpg
+
+# 5. Deep Learning Weights & Local Cache
+.deepface/
+weights/
+*.h5
+*.tflite
+*.onnx
+
+# 6. Database Backups, Local Dumps & SQLite Files
+database/*.sql
+*.sql.bak
+*.db
+*.sqlite
+*.sqlite3
+
+# 7. Unnecessary Backup & Temporary Files
+*.bak
+*.bak*
+*.old
+*.old*
+*.orig
+*.tmp
+*~
+*.swp
+*.swo
+
+# 8. Temporary Development & Migration Scratch Scripts
+scratch/
+
+# 9. Logs & Runtime Artifacts
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# 10. IDE & OS Metadata
 .vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 11. Large Project Documentation Binaries (Exempt source code)
+BMVS.pdf
+BMVS.pptx
+BMVS_REPORT.pdf
+MInor_Project_formatted.docx
+*.docx
+*.pptx

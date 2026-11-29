@@ -2,549 +2,245 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Admin Profile - Biometric Voting System</title>
-
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-
 </head>
 
 <body>
-
     <!-- Navbar -->
-
     <header class="navbar">
-
         <div class="nav-container">
+            <a href="{{ url_for('admin_dashboard') }}" class="logo">
+                <span class="logo-icon">📋</span>
+                <span class="logo-text">Biometric Voting System</span>
+            </a>
 
-            <div class="logo">
-                📋 Biometric Voting System
-            </div>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+            </button>
 
-            <nav>
-
-                <a href="{{ url_for('admin_dashboard') }}">
-                    Dashboard
-                </a>
-
-                <a href="{{ url_for('admin_logout') }}">
-                    Logout
-                </a>
-
+            <nav id="nav-menu">
+                <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('admin_elections') }}">Elections</a>
+                <a href="{{ url_for('admin_candidates') }}">Candidates</a>
+                <a href="{{ url_for('admin_voters') }}">Voters</a>
+                <a href="{{ url_for('admin_results') }}">Results</a>
+                <a href="{{ url_for('admin_profile') }}" class="active">Profile</a>
+                <a href="{{ url_for('admin_logout') }}">Logout</a>
             </nav>
-
         </div>
-
     </header>
 
-
     <!-- Admin Profile -->
-
     <main class="dashboard-page">
-
         <div class="dashboard-container">
-
             <!-- Page Header -->
-
             <section class="dashboard-welcome">
-
                 <div>
-
-                    <p class="dashboard-label">
-                        ADMINISTRATOR ACCOUNT
-                    </p>
-
-                    <h1>
-                        Admin Profile
-                    </h1>
-
-                    <p>
-                        Manage your account and security settings.
-                    </p>
-
+                    <p class="dashboard-label">ADMINISTRATIVE CREDENTIALS</p>
+                    <h1>Administrator Profile ⚙️</h1>
+                    <p>Manage administrative account identity, authentication credentials, and cryptographic security settings.</p>
                 </div>
 
                 <div class="voter-badge">
-                    <span>Administrator</span>
+                    <span>🛡️ Security Administrator</span>
                 </div>
-
             </section>
 
-
-            <!-- Account Details -->
-
-            <section class="security-card">
-
-                <div class="security-icon">
-                    👤
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="{% if category == 'success' %}login-error alert-success{% else %}login-error{% endif %}"
+                     style="margin-bottom: 24px; {% if category == 'success' %}background: rgba(0, 184, 117, 0.15); border-color: rgba(0, 184, 117, 0.4); color: var(--green-primary);{% endif %}">
+                    {{ message }}
                 </div>
+                {% endfor %}
+            {% endif %}
+            {% endwith %}
 
-                <div class="profile-section-content">
+            <!-- Account Details Card -->
+            <section class="dashboard-card" style="margin-bottom: 30px;">
+                <div class="dashboard-card-icon">👤</div>
+                <h2>Account Identity</h2>
+                <p>Update your unique administrator username used for control panel access.</p>
 
-                    <h3>
-                        Account Details
-                    </h3>
+                <form method="POST" style="margin-top: 16px;">
+                    <div class="form-group">
+                        <label for="username">Administrator Username *</label>
+                        <input
+                            type="text"
+                            id="username"
+                            name="username"
+                            value="{{ admin.username }}"
+                            autocomplete="username"
+                            required
+                        >
+                    </div>
 
-                    <p class="profile-description">
-                        Update your administrator username.
-                    </p>
+                    <button
+                        type="submit"
+                        name="action"
+                        value="update_username"
+                        class="dashboard-button"
+                        style="max-width: 260px; margin-top: 8px;">
+                        💾 Update Username
+                    </button>
+                </form>
+            </section>
 
+            <!-- Change Password Card -->
+            <section class="dashboard-card" style="margin-bottom: 30px;">
+                <div class="dashboard-card-icon">🔐</div>
+                <h2>Update Secret Passphrase</h2>
+                <p>Provide your current password to establish a new salted hash credential.</p>
 
-                    <form method="POST">
-
-                        <div class="form-group">
-
-                            <label for="username">
-                                Username
-                            </label>
-
+                <form method="POST" style="margin-top: 16px;">
+                    <!-- Current Password -->
+                    <div class="form-group">
+                        <label for="current_password">Current Password *</label>
+                        <div class="password-field">
                             <input
-                                type="text"
-                                id="username"
-                                name="username"
-                                value="{{ admin.username }}"
-                                autocomplete="username"
+                                type="password"
+                                id="current_password"
+                                name="current_password"
+                                autocomplete="current-password"
                                 required
                             >
-
+                            <button
+                                type="button"
+                                class="show-password"
+                                onclick="togglePassword('current_password', this)"
+                                aria-label="Toggle password visibility"
+                                title="Show password"
+                            >
+                                <span class="eye-visible">👁️</span>
+                                <span class="eye-hidden" style="display: none;">🙈</span>
+                            </button>
                         </div>
+                    </div>
 
+                    <!-- New Password -->
+                    <div class="form-group">
+                        <label for="new_password">New Password *</label>
+                        <div class="password-field">
+                            <input
+                                type="password"
+                                id="new_password"
+                                name="new_password"
+                                autocomplete="new-password"
+                                required
+                            >
+                            <button
+                                type="button"
+                                class="show-password"
+                                onclick="togglePassword('new_password', this)"
+                                aria-label="Toggle password visibility"
+                                title="Show password"
+                            >
+                                <span class="eye-visible">👁️</span>
+                                <span class="eye-hidden" style="display: none;">🙈</span>
+                            </button>
+                        </div>
+                    </div>
 
-                        <button
-                            type="submit"
-                            name="action"
-                            value="update_username"
-                            class="dashboard-button">
+                    <!-- Confirm New Password -->
+                    <div class="form-group">
+                        <label for="confirm_password">Confirm New Password *</label>
+                        <div class="password-field">
+                            <input
+                                type="password"
+                                id="confirm_password"
+                                name="confirm_password"
+                                autocomplete="new-password"
+                                required
+                            >
+                            <button
+                                type="button"
+                                class="show-password"
+                                onclick="togglePassword('confirm_password', this)"
+                                aria-label="Toggle password visibility"
+                                title="Show password"
+                            >
+                                <span class="eye-visible">👁️</span>
+                                <span class="eye-hidden" style="display: none;">🙈</span>
+                            </button>
+                        </div>
+                    </div>
 
-                            Update Username
-
-                        </button>
-
-                    </form>
-
-                </div>
-
+                    <button
+                        type="submit"
+                        name="action"
+                        value="change_password"
+                        class="dashboard-button"
+                        style="max-width: 260px; margin-top: 8px;">
+                        🔐 Change Password
+                    </button>
+                </form>
             </section>
 
-
-            <!-- Change Password -->
-
-            <section class="security-card">
-
-                <div class="security-icon">
-                    🔐
-                </div>
-
-                <div class="profile-section-content">
-
-                    <h3>
-                        Change Password
-                    </h3>
-
-                    <p class="profile-description">
-                        Use your current password to set a new secure password.
+            <!-- Security Notice -->
+            <section class="security-card" style="margin-bottom: 30px;">
+                <div class="security-icon">🔒</div>
+                <div>
+                    <h3>Cryptographic Hash Security</h3>
+                    <p>
+                        Administrator credentials are encrypted using SHA-256 salted hashes. Passwords cannot be decrypted or inspected in plaintext.
                     </p>
-
-
-                    <form method="POST">
-
-                        <!-- Current Password -->
-
-                        <div class="form-group">
-
-                            <label for="current_password">
-                                Current Password
-                            </label>
-
-                            <div class="password-field">
-
-                                <input
-                                    type="password"
-                                    id="current_password"
-                                    name="current_password"
-                                    autocomplete="current-password"
-                                    required
-                                >
-
-                                <button
-                                    type="button"
-                                    class="show-password"
-                                    onclick="togglePassword('current_password', this)"
-                                    aria-label="Show password"
-                                    title="Show password"
-                                >
-
-                                    <!-- Eye -->
-
-                                    <svg
-                                        class="eye-icon eye-visible"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        aria-hidden="true"
-                                    >
-
-                                        <path
-                                            d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        />
-
-                                        <circle
-                                            cx="12"
-                                            cy="12"
-                                            r="2.5"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                        />
-
-                                    </svg>
-
-
-                                    <!-- Eye Off -->
-
-                                    <svg
-                                        class="eye-icon eye-hidden"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        aria-hidden="true"
-                                        style="display: none;"
-                                    >
-
-                                        <path
-                                            d="M3 3l18 18"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            stroke-linecap="round"
-                                        />
-
-                                        <path
-                                            d="M10.6 6.2A10.8 10.8 0 0 1 12 6c6.5 0 10 6 10 6a18 18 0 0 1-3.1 3.8"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        />
-
-                                        <path
-                                            d="M6.1 6.1C3.4 8 2 12 2 12s3.5 6 10 6c1.8 0 3.3-.4 4.6-1"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        />
-
-                                    </svg>
-
-                                </button>
-
-                            </div>
-
-                        </div>
-
-
-                        <!-- New Password -->
-
-                        <div class="form-group">
-
-                            <label for="new_password">
-                                New Password
-                            </label>
-
-                            <div class="password-field">
-
-                                <input
-                                    type="password"
-                                    id="new_password"
-                                    name="new_password"
-                                    autocomplete="new-password"
-                                    minlength="6"
-                                    required
-                                >
-
-                                <button
-                                    type="button"
-                                    class="show-password"
-                                    onclick="togglePassword('new_password', this)"
-                                    aria-label="Show password"
-                                    title="Show password"
-                                >
-
-                                    <!-- Eye -->
-
-                                    <svg
-                                        class="eye-icon eye-visible"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        aria-hidden="true"
-                                    >
-
-                                        <path
-                                            d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        />
-
-                                        <circle
-                                            cx="12"
-                                            cy="12"
-                                            r="2.5"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                        />
-
-                                    </svg>
-
-
-                                    <!-- Eye Off -->
-
-                                    <svg
-                                        class="eye-icon eye-hidden"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        aria-hidden="true"
-                                        style="display: none;"
-                                    >
-
-                                        <path
-                                            d="M3 3l18 18"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            stroke-linecap="round"
-                                        />
-
-                                        <path
-                                            d="M10.6 6.2A10.8 10.8 0 0 1 12 6c6.5 0 10 6 10 6a18 18 0 0 1-3.1 3.8"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        />
-
-                                        <path
-                                            d="M6.1 6.1C3.4 8 2 12 2 12s3.5 6 10 6c1.8 0 3.3-.4 4.6-1"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        />
-
-                                    </svg>
-
-                                </button>
-
-                            </div>
-
-                        </div>
-
-
-                        <!-- Confirm Password -->
-
-                        <div class="form-group">
-
-                            <label for="confirm_password">
-                                Confirm New Password
-                            </label>
-
-                            <div class="password-field">
-
-                                <input
-                                    type="password"
-                                    id="confirm_password"
-                                    name="confirm_password"
-                                    autocomplete="new-password"
-                                    minlength="6"
-                                    required
-                                >
-
-                                <button
-                                    type="button"
-                                    class="show-password"
-                                    onclick="togglePassword('confirm_password', this)"
-                                    aria-label="Show password"
-                                    title="Show password"
-                                >
-
-                                    <!-- Eye -->
-
-                                    <svg
-                                        class="eye-icon eye-visible"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        aria-hidden="true"
-                                    >
-
-                                        <path
-                                            d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        />
-
-                                        <circle
-                                            cx="12"
-                                            cy="12"
-                                            r="2.5"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                        />
-
-                                    </svg>
-
-
-                                    <!-- Eye Off -->
-
-                                    <svg
-                                        class="eye-icon eye-hidden"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        aria-hidden="true"
-                                        style="display: none;"
-                                    >
-
-                                        <path
-                                            d="M3 3l18 18"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            stroke-linecap="round"
-                                        />
-
-                                        <path
-                                            d="M10.6 6.2A10.8 10.8 0 0 1 12 6c6.5 0 10 6 10 6a18 18 0 0 1-3.1 3.8"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        />
-
-                                        <path
-                                            d="M6.1 6.1C3.4 8 2 12 2 12s3.5 6 10 6c1.8 0 3.3-.4 4.6-1"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        />
-
-                                    </svg>
-
-                                </button>
-
-                            </div>
-
-                        </div>
-
-
-                        <button
-                            type="submit"
-                            name="action"
-                            value="change_password"
-                            class="dashboard-button">
-
-                            Change Password
-
-                        </button>
-
-                    </form>
-
                 </div>
-
             </section>
 
-
-            <!-- Security Information -->
-
-            <section class="security-card">
-
-                <div class="security-icon">
-                    🔒
-                </div>
-
-                <div class="profile-section-content">
-
-                    <h3>
-                        Account Security
-                    </h3>
-
-                    <p class="profile-description">
-                        Your password is securely stored as a password hash.
-                        Never share your administrator credentials with anyone.
-                    </p>
-
-                </div>
-
-            </section>
-
-
+            <!-- Back -->
+            <a href="{{ url_for('admin_dashboard') }}" class="back-link">
+                ← Back to Admin Dashboard
+            </a>
         </div>
-
     </main>
 
-
-    <!-- Password Toggle -->
-
+    <!-- Scripts -->
     <script>
-
         function togglePassword(inputId, button) {
-
             const input = document.getElementById(inputId);
-
-            const visibleIcon =
-                button.querySelector(".eye-visible");
-
-            const hiddenIcon =
-                button.querySelector(".eye-hidden");
-
+            const visibleIcon = button.querySelector(".eye-visible");
+            const hiddenIcon = button.querySelector(".eye-hidden");
 
             if (input.type === "password") {
-
                 input.type = "text";
-
-                visibleIcon.style.display = "none";
-
-                hiddenIcon.style.display = "block";
-
-                button.setAttribute(
-                    "aria-label",
-                    "Hide password"
-                );
-
-                button.setAttribute(
-                    "title",
-                    "Hide password"
-                );
-
+                if (visibleIcon) visibleIcon.style.display = "none";
+                if (hiddenIcon) hiddenIcon.style.display = "inline";
+                button.setAttribute("aria-label", "Hide password");
             } else {
-
                 input.type = "password";
-
-                visibleIcon.style.display = "block";
-
-                hiddenIcon.style.display = "none";
-
-                button.setAttribute(
-                    "aria-label",
-                    "Show password"
-                );
-
-                button.setAttribute(
-                    "title",
-                    "Show password"
-                );
-
+                if (visibleIcon) visibleIcon.style.display = "inline";
+                if (hiddenIcon) hiddenIcon.style.display = "none";
+                button.setAttribute("aria-label", "Show password");
             }
-
         }
 
+        // Mobile navigation toggle
+        (function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-menu');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const isOpen = menu.classList.toggle('active');
+                    toggle.classList.toggle('active');
+                    toggle.setAttribute('aria-expanded', isOpen);
+                });
+                document.addEventListener('click', function(e) {
+                    if (!menu.contains(e.target) && !toggle.contains(e.target) && menu.classList.contains('active')) {
+                        menu.classList.remove('active');
+                        toggle.classList.remove('active');
+                        toggle.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+        })();
     </script>
-
 </body>
 
 </html>

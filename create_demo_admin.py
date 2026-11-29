@@ -1,36 +1,23 @@
 from werkzeug.security import generate_password_hash
-
 from app import create_app
 from app.models import db, Admin
 
-
 app = create_app()
 
-
 with app.app_context():
+    # 1. Locate the existing ADMIN01 account
+    admin = Admin.query.filter_by(username="ADMIN01").first()
 
-    existing_admin = Admin.query.filter_by(
-        username="ADMIN001"
-    ).first()
+    if not admin:
+        # Strict safety check: stop immediately if ADMIN01 is not found
+        print("ERROR: Administrator account 'ADMIN01' was not found in the database.")
+        print("No changes were made.")
+        exit(1)
 
-    if existing_admin:
-        print("Admin already exists in admins table!")
-        print("Username: ADMIN001")
-        print("Password: admin123")
+    # 2. Update ONLY password_hash; preserve admin_id, status, full_name, email, and created_at
+    admin.password_hash = generate_password_hash("admin123")
+    db.session.commit()
 
-    else:
-
-        admin = Admin(
-            username="ADMIN001",
-            password_hash=generate_password_hash("admin123"),
-            full_name="Default Administrator",
-            email="admin@biometricvoting.com",
-            status="ACTIVE"
-        )
-
-        db.session.add(admin)
-        db.session.commit()
-
-        print("Demo admin created successfully in admins table!")
-        print("Username: ADMIN001")
-        print("Password: admin123")
+    print(f"Password hash updated successfully for: {admin.username} (admin_id: {admin.admin_id})")
+    print("Username: ADMIN01")
+    print("Password: admin123")

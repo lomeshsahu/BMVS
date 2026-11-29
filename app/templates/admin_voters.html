@@ -2,363 +2,206 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Voter Management - Biometric Voting System</title>
-
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-
 </head>
 
 <body>
-
     <!-- Navbar -->
-
     <header class="navbar">
-
         <div class="nav-container">
+            <a href="{{ url_for('admin_dashboard') }}" class="logo">
+                <span class="logo-icon">📋</span>
+                <span class="logo-text">Biometric Voting System</span>
+            </a>
 
-            <div class="logo">
-                📋 Biometric Voting System
-            </div>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+            </button>
 
-            <nav>
-
-                <a href="{{ url_for('admin_dashboard') }}">
-                    Dashboard
-                </a>
-
-                <a href="{{ url_for('admin_logout') }}">
-                    Logout
-                </a>
-
+            <nav id="nav-menu">
+                <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('admin_elections') }}">Elections</a>
+                <a href="{{ url_for('admin_candidates') }}">Candidates</a>
+                <a href="{{ url_for('admin_voters') }}" class="active">Voters</a>
+                <a href="{{ url_for('admin_results') }}">Results</a>
+                <a href="{{ url_for('admin_profile') }}">Profile</a>
+                <a href="{{ url_for('admin_logout') }}">Logout</a>
             </nav>
-
         </div>
-
     </header>
 
-
     <!-- Voter Management -->
-
     <main class="dashboard-page">
-
         <div class="dashboard-container">
-
-
             <!-- Header -->
-
             <section class="dashboard-welcome">
-
                 <div>
-
-                    <p class="dashboard-label">
-                        ADMINISTRATION
-                    </p>
-
-                    <h1>
-                        Voter Management 👥
-                    </h1>
-
-                    <p>
-                        View registered voters and their verification status.
-                    </p>
-
+                    <p class="dashboard-label">ELECTORAL ROLL &amp; IDENTITY AUDIT</p>
+                    <h1>Voter Registry Management 👥</h1>
+                    <p>Review registered electorate credentials, verify facial biometric enrollment, and govern account permissions.</p>
                 </div>
 
+                <div class="voter-badge">
+                    <span>🛡️ Registry Overseer</span>
+                </div>
             </section>
-
 
             {% with messages = get_flashed_messages() %}
             {% if messages %}
-            <div class="login-error" style="margin-top: 20px;">
+            <div class="login-error" style="margin-bottom: 24px;">
                 {{ messages[0] }}
             </div>
             {% endif %}
             {% endwith %}
 
-            <!-- Voter Statistics -->
-
+            <!-- Voter Statistics Row -->
             <section class="dashboard-cards">
-
                 <div class="dashboard-card">
-
-                    <div class="dashboard-card-icon">
-                        👥
-                    </div>
-
-                    <h3>
-                        Total Voters
-                    </h3>
-
-                    <p style="font-size: 32px; font-weight: bold;">
-                        {{ voters|length }}
-                    </p>
-
+                    <div class="dashboard-card-icon">👥</div>
+                    <h3>Total Enrolled</h3>
+                    <p class="metric-number">{{ voters|length }}</p>
+                    <p class="card-subtext">Registered voters in local database</p>
                 </div>
 
-
                 <div class="dashboard-card">
-
-                    <div class="dashboard-card-icon">
-                        ✓
-                    </div>
-
-                    <h3>
-                        Verified Voters
-                    </h3>
-
-                    <p style="font-size: 32px; font-weight: bold;">
-
-                        {{ voters|
-                        selectattr("status", "equalto", "VERIFIED")|
-                        list|
-                        length }}
-
+                    <div class="dashboard-card-icon" style="color: var(--green-primary); background: rgba(0, 184, 117, 0.12);">✓</div>
+                    <h3>Verified Electors</h3>
+                    <p class="metric-number" style="color: var(--green-primary);">
+                        {{ voters|selectattr("status", "equalto", "VERIFIED")|list|length }}
                     </p>
-
+                    <p class="card-subtext">Active accounts cleared for balloting</p>
                 </div>
 
-
                 <div class="dashboard-card">
-
-                    <div class="dashboard-card-icon">
-                        ⏳
-                    </div>
-
-                    <h3>
-                        Pending Voters
-                    </h3>
-
-                    <p style="font-size: 32px; font-weight: bold;">
-
-                        {{ voters|
-                        selectattr("status", "equalto", "PENDING")|
-                        list|
-                        length }}
-
+                    <div class="dashboard-card-icon" style="color: var(--gold-primary); background: rgba(255, 198, 41, 0.12);">⏳</div>
+                    <h3>Pending Review</h3>
+                    <p class="metric-number" style="color: var(--gold-primary);">
+                        {{ voters|selectattr("status", "equalto", "PENDING")|list|length }}
                     </p>
-
+                    <p class="card-subtext">Awaiting administrator clearance</p>
                 </div>
-
             </section>
-
 
             <!-- Voter List -->
-
             <section class="dashboard-card" style="margin-top: 30px;">
-
-                <div class="dashboard-card-icon">
-                    📋
+                <div class="dashboard-card-icon">📋</div>
+                <div class="section-heading" style="margin-bottom: 16px;">
+                    <div>
+                        <h2>Registered Electorate</h2>
+                        <p style="color: var(--text-secondary); margin: 4px 0 0;">Complete list of electors registered with facial biometric authentication profiles.</p>
+                    </div>
+                    {% if voters %}
+                    <span class="candidate-count">{{ voters|length }} Voters</span>
+                    {% endif %}
                 </div>
-
-                <h2>
-                    Registered Voters
-                </h2>
-
-                <p>
-                    All voters currently registered in the system.
-                </p>
-
 
                 {% if voters %}
+                <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 16px;">
+                    {% for voter in voters %}
+                    <div class="election-card">
+                        <div class="election-icon">👤</div>
 
-                {% for voter in voters %}
+                        <div class="election-details" style="flex: 1;">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
+                                <div>
+                                    <h3 style="margin-bottom: 4px;">{{ voter.full_name }}</h3>
+                                    <p style="color: var(--gold-primary); font-family: monospace; font-size: 15px; margin-bottom: 8px;">
+                                        EPIC: {{ voter.voter_number }}
+                                    </p>
+                                </div>
 
-                <div class="election-card" style="margin-top: 20px;">
+                                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                    {% if voter.status == "VERIFIED" %}
+                                    <span class="badge badge-active">✓ Account Verified</span>
+                                    {% elif voter.status == "BLOCKED" %}
+                                    <span class="badge badge-blocked">✕ Account Blocked</span>
+                                    {% else %}
+                                    <span class="badge badge-upcoming">⏳ Pending</span>
+                                    {% endif %}
 
-                    <div class="election-icon">
-                        👤
+                                    {% if voter.face_verification %}
+                                        {% if voter.face_verification.verification_status == "VERIFIED" %}
+                                        <span class="badge badge-active">✓ Face Verified</span>
+                                        {% elif voter.face_verification.verification_status == "REGISTERED" %}
+                                        <span class="badge badge-active">Face Enrolled</span>
+                                        {% elif voter.face_verification.verification_status == "FAILED" %}
+                                        <span class="badge badge-blocked">✕ Biometric Failed</span>
+                                        {% else %}
+                                        <span class="badge badge-upcoming">Face Pending</span>
+                                        {% endif %}
+                                    {% else %}
+                                    <span class="badge badge-upcoming">No Face Enrolled</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 12px; line-height: 1.5;">
+                                <strong>Mobile:</strong> {{ voter.mobile or "Not provided" }}
+                                &nbsp;&nbsp;•&nbsp;&nbsp;
+                                <strong>Gender:</strong> {{ voter.gender or "Not provided" }}
+                                &nbsp;&nbsp;•&nbsp;&nbsp;
+                                <strong>DOB:</strong> {{ voter.date_of_birth or "Not provided" }}
+                            </p>
+
+                            <!-- Administrative Action Form -->
+                            <form method="POST" action="{{ url_for('toggle_voter_status', voter_id=voter.voter_id) }}" style="margin: 0;">
+                                <button type="submit" class="btn-sm {% if voter.status == 'BLOCKED' %}btn-sm-primary{% else %}btn-sm-danger{% endif %}">
+                                    {% if voter.status == "BLOCKED" %}
+                                    ✓ Unblock Elector Account
+                                    {% else %}
+                                    🚫 Block Elector Access
+                                    {% endif %}
+                                </button>
+                            </form>
+                        </div>
                     </div>
-
-
-                    <div class="election-details">
-
-                        <h3>
-                            {{ voter.full_name }}
-                        </h3>
-
-                        <p>
-
-                            <strong>
-                                Voter Number:
-                            </strong>
-
-                            {{ voter.voter_number }}
-
-                        </p>
-
-
-                        <p>
-
-                            <strong>
-                                Mobile:
-                            </strong>
-
-                            {{ voter.mobile or "Not provided" }}
-
-                        </p>
-
-
-                        <p>
-
-                            <strong>
-                                Gender:
-                            </strong>
-
-                            {{ voter.gender or "Not provided" }}
-
-                        </p>
-
-
-                        <p>
-
-                            <strong>
-                                Date of Birth:
-                            </strong>
-
-                            {{ voter.date_of_birth or "Not provided" }}
-
-                        </p>
-
-
-                        <p>
-
-                            <strong>
-                                Status:
-                            </strong>
-
-                            {% if voter.status == "VERIFIED" %}
-
-                            <span class="status-success">
-                                ✓ VERIFIED
-                            </span>
-
-                            {% elif voter.status == "BLOCKED" %}
-
-                            <span class="status-failed">
-                                ✕ BLOCKED
-                            </span>
-
-                            {% else %}
-
-                            <span class="status-pending">
-                                ⏳ PENDING
-                            </span>
-
-                            {% endif %}
-
-                        </p>
-
-
-                        <p>
-
-                            <strong>
-                                Face Verification:
-                            </strong>
-
-                            {% if voter.face_verification %}
-
-                            {% if voter.face_verification.verification_status == "VERIFIED" %}
-
-                            <span class="status-success">
-                                ✓ VERIFIED
-                            </span>
-
-                            {% elif voter.face_verification.verification_status == "REGISTERED" %}
-
-                            <span class="status-registered">
-                                REGISTERED
-                            </span>
-
-                            {% elif voter.face_verification.verification_status == "FAILED" %}
-
-                            <span class="status-failed">
-                                ✕ FAILED
-                            </span>
-
-                            {% else %}
-
-                            <span class="status-pending">
-                                NOT REGISTERED
-                            </span>
-
-                            {% endif %}
-
-                            {% else %}
-
-                            <span class="status-pending">
-                                NOT REGISTERED
-                            </span>
-
-                            {% endif %}
-
-                        </p>
-
-                        <form method="POST" action="{{ url_for('toggle_voter_status', voter_id=voter.voter_id) }}"
-                            style="margin-top: 15px;">
-
-                            <button type="submit" class="dashboard-button">
-
-                                {% if voter.status == "BLOCKED" %}
-                                Unblock Voter
-                                {% else %}
-                                Block Voter
-                                {% endif %}
-
-                            </button>
-
-                        </form>
-
-                    </div>
-
+                    {% endfor %}
                 </div>
-
-                {% endfor %}
-
                 {% else %}
-
-                <div class="election-card" style="margin-top: 20px;">
-
-                    <div class="election-icon">
-                        📋
-                    </div>
-
+                <div class="election-card" style="margin-top: 16px;">
+                    <div class="election-icon">📋</div>
                     <div class="election-details">
-
-                        <h3>
-                            No Voters Found
-                        </h3>
-
-                        <p>
-                            There are currently no registered voters.
-                        </p>
-
+                        <h3>No Voters Enrolled</h3>
+                        <p>No voter records were found in the electoral database.</p>
                     </div>
-
                 </div>
-
                 {% endif %}
-
             </section>
 
-
             <!-- Back -->
-
-            <a href="{{ url_for('admin_dashboard') }}" class="back-link">
-
+            <a href="{{ url_for('admin_dashboard') }}" class="back-link" style="margin-top: 24px;">
                 ← Back to Admin Dashboard
-
             </a>
-
-
         </div>
-
     </main>
 
+    <!-- Mobile Navigation Toggle Script -->
+    <script>
+        (function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-menu');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const isOpen = menu.classList.toggle('active');
+                    toggle.classList.toggle('active');
+                    toggle.setAttribute('aria-expanded', isOpen);
+                });
+                document.addEventListener('click', function(e) {
+                    if (!menu.contains(e.target) && !toggle.contains(e.target) && menu.classList.contains('active')) {
+                        menu.classList.remove('active');
+                        toggle.classList.remove('active');
+                        toggle.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+        })();
+    </script>
 </body>
 
 </html>

@@ -2,357 +2,218 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Election Management - Biometric Voting System</title>
-
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-
 </head>
 
 <body>
-
     <!-- Navbar -->
-
     <header class="navbar">
-
         <div class="nav-container">
+            <a href="{{ url_for('admin_dashboard') }}" class="logo">
+                <span class="logo-icon">📋</span>
+                <span class="logo-text">Biometric Voting System</span>
+            </a>
 
-            <div class="logo">
-                📋 Biometric Voting System
-            </div>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+            </button>
 
-            <nav>
-
-                <a href="{{ url_for('admin_dashboard') }}">
-                    Dashboard
-                </a>
-
-                <a href="{{ url_for('admin_logout') }}">
-                    Logout
-                </a>
-
+            <nav id="nav-menu">
+                <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('admin_elections') }}" class="active">Elections</a>
+                <a href="{{ url_for('admin_candidates') }}">Candidates</a>
+                <a href="{{ url_for('admin_voters') }}">Voters</a>
+                <a href="{{ url_for('admin_results') }}">Results</a>
+                <a href="{{ url_for('admin_profile') }}">Profile</a>
+                <a href="{{ url_for('admin_logout') }}">Logout</a>
             </nav>
-
         </div>
-
     </header>
 
-
     <!-- Election Management -->
-
     <main class="dashboard-page">
-
         <div class="dashboard-container">
-
-
             <!-- Page Header -->
-
             <section class="dashboard-welcome">
-
                 <div>
-
-                    <p class="dashboard-label">
-                        ADMINISTRATION
-                    </p>
-
-                    <h1>
-                        Election Management 🗳️
-                    </h1>
-
-                    <p>
-                        Create and manage elections in the system.
-                    </p>
-
+                    <p class="dashboard-label">ELECTORAL EVENT GOVERNANCE</p>
+                    <h1>Election Management 🗳️</h1>
+                    <p>Create and schedule polling events, configure start and end times, and control election lifecycles.</p>
                 </div>
 
+                <div class="voter-badge">
+                    <span>🛡️ Lifecycle Controller</span>
+                </div>
             </section>
 
             {% with messages = get_flashed_messages() %}
             {% if messages %}
-            <div class="login-error" style="margin-bottom: 20px;">
+            <div class="login-error" style="margin-bottom: 24px;">
                 {{ messages[0] }}
             </div>
             {% endif %}
             {% endwith %}
 
-            <!-- Create Election -->
-
+            <!-- Create Election Form -->
             <section class="dashboard-card" style="margin-bottom: 30px;">
+                <div class="dashboard-card-icon">➕</div>
+                <h2>Create New Election</h2>
+                <p>Define a new electoral contest, description, and statutory voting period.</p>
 
-                <div class="dashboard-card-icon">
-                    ➕
-                </div>
-
-                <h2>
-                    Create New Election
-                </h2>
-
-                <p>
-                    Add a new election to the voting system.
-                </p>
-
-
-                <form method="POST" action="{{ url_for('admin_elections') }}">
-
+                <form method="POST" action="{{ url_for('admin_elections') }}" style="margin-top: 20px;">
+                    <div class="form-group">
+                        <label for="election_name">Election Title *</label>
+                        <input type="text" id="election_name" name="election_name" placeholder="e.g. MCA Student Council Election 2027" required>
+                    </div>
 
                     <div class="form-group">
-
-                        <label for="election_name">
-                            Election Name
-                        </label>
-
-                        <input type="text" id="election_name" name="election_name"
-                            placeholder="e.g. MCA Student Council Election 2027" required>
-
+                        <label for="description">Constituency &amp; Description *</label>
+                        <textarea id="description" name="description" rows="3" placeholder="Provide election details, rules, or eligibility guidelines..." required></textarea>
                     </div>
 
-
-                    <div class="form-group">
-
-                        <label for="description">
-                            Description
-                        </label>
-
-                        <textarea id="description" name="description" rows="4" placeholder="Enter election description"
-                            required></textarea>
-
-                    </div>
-
-
-                    <div class="form-group">
-
-                        <label for="start_date">
-                            Start Date & Time
-                        </label>
-
-                        <input type="datetime-local" id="start_date" name="start_date" required>
-
-                    </div>
-
-
-                    <div class="form-group">
-
-                        <label for="end_date">
-                            End Date & Time
-                        </label>
-
-                        <input type="datetime-local" id="end_date" name="end_date" required>
-
-                    </div>
-
-
-                    <button type="submit" class="dashboard-button">
-
-                        ➕ Create Election
-
-                    </button>
-
-                </form>
-
-            </section>
-
-
-            <!-- Existing Elections -->
-
-            <section class="dashboard-card">
-
-                <div class="dashboard-card-icon">
-                    📋
-                </div>
-
-                <h2>
-                    Existing Elections
-                </h2>
-
-                <p>
-                    Elections currently stored in the system.
-                </p>
-
-
-                {% if elections %}
-
-                {% for election in elections %}
-
-                <div class="election-card" style="margin-top: 20px;">
-
-                    <div class="election-icon">
-                        🗳️
-                    </div>
-
-
-                    <div class="election-details">
-
-                        <h3>
-                            {{ election.election_name }}
-                        </h3>
-
-                        <p>
-                            {{ election.description }}
-                        </p>
-
-
-                        <p class="election-dates">
-
-                            <strong>
-                                Starts:
-                            </strong>
-
-                            {{ election.start_date.strftime(
-                            '%d %b %Y, %I:%M %p'
-                            ) }}
-
-                            &nbsp;&nbsp;
-
-                            <strong>
-                                Ends:
-                            </strong>
-
-                            {{ election.end_date.strftime(
-                            '%d %b %Y, %I:%M %p'
-                            ) }}
-
-                        </p>
-
-
-                        <p>
-
-                            <strong>
-                                Status:
-                            </strong>
-
-                            {% if election.status == "ACTIVE" %}
-
-                            <span class="status-success">
-                                ✓ ACTIVE
-                            </span>
-
-                            {% elif election.status == "COMPLETED" %}
-
-                            <span class="status-failed">
-                                ✓ COMPLETED
-                            </span>
-
-                            {% else %}
-
-                            <span class="status-pending">
-                                ⏳ UPCOMING
-                            </span>
-
-                            {% endif %}
-
-                        </p>
-
-
-                        <!-- Election Status Actions -->
-
-                        <div style="margin-top: 15px;">
-
-                            {% if election.status == "UPCOMING" %}
-
-                            <form method="POST"
-                                action="{{ url_for('update_election_status', election_id=election.election_id) }}"
-                                style="display: inline;">
-
-                                <input type="hidden" name="status" value="ACTIVE">
-
-                                <button type="submit" class="dashboard-button">
-
-                                    ▶ Activate Election
-
-                                </button>
-
-                            </form>
-
-
-                            {% elif election.status == "ACTIVE" %}
-
-                            <form method="POST"
-                                action="{{ url_for('update_election_status', election_id=election.election_id) }}"
-                                style="display: inline;">
-
-                                <input type="hidden" name="status" value="COMPLETED">
-
-                                <button type="submit" class="dashboard-button">
-
-                                    ✓ Complete Election
-
-                                </button>
-
-                            </form>
-
-                            {% elif election.status == "COMPLETED" %}
-
-                            <span class="status-success">
-                                🏁 Election Completed
-                            </span>
-
-                            {% endif %}
-
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="start_date">Start Date &amp; Time *</label>
+                            <input type="datetime-local" id="start_date" name="start_date" required>
                         </div>
 
-                        <form method="POST" action="{{ url_for('delete_election', election_id=election.election_id) }}"
-                            style="margin-top: 15px;"
-                            onsubmit="return confirm('Are you sure you want to delete this election?');">
-
-                            <button type="submit" class="dashboard-button">
-
-                                🗑️ Delete Election
-
-                            </button>
-
-                        </form>
-
+                        <div class="form-group">
+                            <label for="end_date">End Date &amp; Time *</label>
+                            <input type="datetime-local" id="end_date" name="end_date" required>
+                        </div>
                     </div>
 
-                </div>
-
-                {% endfor %}
-
-                {% else %}
-
-                <div class="election-card" style="margin-top: 20px;">
-
-                    <div class="election-icon">
-                        📋
-                    </div>
-
-                    <div class="election-details">
-
-                        <h3>
-                            No Elections Found
-                        </h3>
-
-                        <p>
-                            Create your first election using
-                            the form above.
-                        </p>
-
-                    </div>
-
-                </div>
-
-                {% endif %}
-
+                    <button type="submit" class="dashboard-button" style="margin-top: 10px;">
+                        ➕ Initialize &amp; Create Election
+                    </button>
+                </form>
             </section>
 
+            <!-- Existing Elections List -->
+            <section class="dashboard-card">
+                <div class="dashboard-card-icon">📋</div>
+                <div class="section-heading" style="margin-bottom: 16px;">
+                    <div>
+                        <h2>Electoral Contests Registry</h2>
+                        <p style="color: var(--text-secondary); margin: 4px 0 0;">Current, upcoming, and archived elections in the system.</p>
+                    </div>
+                    {% if elections %}
+                    <span class="candidate-count">{{ elections|length }} Total</span>
+                    {% endif %}
+                </div>
+
+                {% if elections %}
+                <div style="display: flex; flex-direction: column; gap: 18px; margin-top: 16px;">
+                    {% for election in elections %}
+                    <div class="election-card">
+                        <div class="election-icon">🗳️</div>
+
+                        <div class="election-details" style="flex: 1;">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
+                                <div>
+                                    <h3 style="margin-bottom: 4px;">{{ election.election_name }}</h3>
+                                    <p style="color: var(--text-secondary); margin-bottom: 8px;">{{ election.description }}</p>
+                                </div>
+
+                                {% if election.status == "ACTIVE" %}
+                                <span class="badge badge-active">✓ ACTIVE</span>
+                                {% elif election.status == "COMPLETED" %}
+                                <span class="badge badge-completed">🏁 COMPLETED</span>
+                                {% else %}
+                                <span class="badge badge-upcoming">⏳ UPCOMING</span>
+                                {% endif %}
+                            </div>
+
+                            <p class="election-dates" style="margin-bottom: 12px;">
+                                <strong>Polling Window:</strong>
+                                {{ election.start_date.strftime('%d %b %Y, %I:%M %p') }}
+                                &nbsp;—&nbsp;
+                                {{ election.end_date.strftime('%d %b %Y, %I:%M %p') }}
+                            </p>
+
+                            <!-- Election Status Actions & Management Controls -->
+                            <div class="action-btn-group">
+                                {% if election.status == "UPCOMING" %}
+                                <form method="POST" action="{{ url_for('update_election_status', election_id=election.election_id) }}" style="display: inline; margin: 0;">
+                                    <input type="hidden" name="status" value="ACTIVE">
+                                    <button type="submit" class="btn-sm btn-sm-primary">
+                                        ▶ Open / Activate Polling
+                                    </button>
+                                </form>
+                                {% elif election.status == "ACTIVE" %}
+                                <form method="POST" action="{{ url_for('update_election_status', election_id=election.election_id) }}" style="display: inline; margin: 0;">
+                                    <input type="hidden" name="status" value="COMPLETED">
+                                    <button type="submit" class="btn-sm btn-sm-primary">
+                                        ✓ Close &amp; Conclude Election
+                                    </button>
+                                </form>
+                                {% elif election.status == "COMPLETED" %}
+                                <span class="badge badge-completed" style="padding: 6px 14px;">
+                                    🏁 Official Polling Closed
+                                </span>
+                                {% endif %}
+
+                                <a href="{{ url_for('edit_election', election_id=election.election_id) }}" class="btn-sm btn-sm-outline">
+                                    ✏️ Edit Election
+                                </a>
+
+                                <form method="POST" action="{{ url_for('delete_election', election_id=election.election_id) }}"
+                                      style="display: inline; margin: 0;"
+                                      onsubmit="return confirm('Are you sure you want to delete this election? Associated ballots and candidate links may be affected.');">
+                                    <button type="submit" class="btn-sm btn-sm-danger">
+                                        🗑️ Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="election-card" style="margin-top: 16px;">
+                    <div class="election-icon">📋</div>
+                    <div class="election-details">
+                        <h3>No Elections Found</h3>
+                        <p>No election schedules currently exist. Initialize your first polling event using the form above.</p>
+                    </div>
+                </div>
+                {% endif %}
+            </section>
 
             <!-- Back -->
-
-            <a href="{{ url_for('admin_dashboard') }}" class="back-link">
-
+            <a href="{{ url_for('admin_dashboard') }}" class="back-link" style="margin-top: 24px;">
                 ← Back to Admin Dashboard
-
             </a>
-
-
         </div>
-
     </main>
 
+    <!-- Mobile Navigation Toggle Script -->
+    <script>
+        (function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-menu');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const isOpen = menu.classList.toggle('active');
+                    toggle.classList.toggle('active');
+                    toggle.setAttribute('aria-expanded', isOpen);
+                });
+                document.addEventListener('click', function(e) {
+                    if (!menu.contains(e.target) && !toggle.contains(e.target) && menu.classList.contains('active')) {
+                        menu.classList.remove('active');
+                        toggle.classList.remove('active');
+                        toggle.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+        })();
+    </script>
 </body>
 
 </html>

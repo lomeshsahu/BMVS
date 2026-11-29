@@ -1,3 +1,4 @@
+import re
 import os
 import uuid
 from flask import (
@@ -33,9 +34,20 @@ from app.models import (
     Ballot
 )
 
+from app.services.eligibility_service import (
+    validate_voter_eligibility,
+    validate_candidate_eligibility,
+    get_voter_qualifying_date,
+    get_candidate_scrutiny_date,
+    parse_date,
+    calculate_exact_age
+)
+
 from app.services.face_service import (
     save_face_image,
     verify_face,
+    verify_liveness_and_identity,
+    check_duplicate_face,
     create_temporary_face_path,
     save_image_to_path,
     FACE_DATA_DIR
@@ -81,10 +93,29 @@ def create_app():
         database=DB_CONFIG["database"]
     )
 
+    connect_args = {
+        "connect_timeout": int(os.getenv("DB_CONNECT_TIMEOUT") or 10),
+    }
+    if DB_CONFIG.get("ssl_ca"):
+        connect_args["ssl"] = {"ca": DB_CONFIG["ssl_ca"]}
+    elif DB_CONFIG.get("ssl_enabled"):
+        connect_args["ssl"] = {}
+
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "pool_pre_ping": True,
+        "pool_recycle": int(os.getenv("DB_POOL_RECYCLE") or 280),
+        "pool_size": int(os.getenv("DB_POOL_SIZE") or 5),
+        "max_overflow": int(os.getenv("DB_MAX_OVERFLOW") or 10),
+        "pool_timeout": int(os.getenv("DB_POOL_TIMEOUT") or 30),
+        "connect_args": connect_args,
+    }
+
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
     # Secret key for session and flash messages
-    app.config["SECRET_KEY"] = "minor-project-secret-key"
+    app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "minor-project-secret-key")
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
     # Initialize Database
     db.init_app(app)
@@ -177,147 +208,38 @@ def create_app():
                 "message": "Your voter account is blocked. Please contact election administration."
             }), 403
 
-        # Branch based on biometric verification status
-        if is_voter_biometrically_verified(voter):
-            # Voter is already verified -> Establish voter session and route to dashboard
-            session.clear()
-            session["voter_id"] = voter.voter_id
-            session["voter_number"] = voter.voter_number
-            session["voter_name"] = voter.full_name
-            session["role"] = "VOTER"
+        # Biometric verification is ALWAYS required during voter login.
+        # Face registration only means the voter has a registered face;
+        # it does not authenticate the current login attempt.
 
-            return jsonify({
-                "success": True,
-                "already_verified": True,
-                "voter_id": voter.voter_id,
-                "voter_number": voter.voter_number,
-                "voter_name": voter.full_name,
-                "message": f"Welcome back, {voter.full_name}! Redirecting to dashboard...",
-                "redirect_url": url_for("voter_dashboard")
-            })
-        else:
-            # Biometric verification required -> Store temporary state ONLY (no voter_id session)
-            session.clear()
-            session["pending_voter_id"] = voter.voter_id
-            session["pending_voter_number"] = voter.voter_number
-            session["pending_voter_name"] = voter.full_name
+        session.clear()
+        session["pending_voter_id"] = voter.voter_id
+        session["pending_voter_number"] = voter.voter_number
+        session["pending_voter_name"] = voter.full_name
 
-            return jsonify({
-                "success": True,
-                "already_verified": False,
-                "voter_id": voter.voter_id,
-                "voter_number": voter.voter_number,
-                "voter_name": voter.full_name,
-                "message": "Biometric verification required. Redirecting to face verification...",
-                "redirect_url": url_for("face_verification")
-            })
+        return jsonify({
+        "success": True,
+        "already_verified": False,
+        "voter_id": voter.voter_id,
+        "voter_number": voter.voter_number,
+        "voter_name": voter.full_name,
+        "message": "Biometric verification required. Redirecting to face verification...",
+        "redirect_url": url_for("face_verification")
+})
 
     @app.route("/voter-login/verify", methods=["POST"])
     def voter_login_verify():
         """
-        Step 2 of Voter Login:
-        Captures live camera face image, runs DeepFace verification
-        against registered face in biometric_credentials, and creates voter session.
+        Step 2 of Voter Login (Deprecated single-image bypass):
+        Direct single-frame verification is disabled to prevent replay attacks.
+        Redirects to the mandatory challenge-response workflow at /face-verification.
         """
-        if request.is_json:
-            data = request.get_json() or {}
-            voter_identifier = data.get("voter_id")
-            image_data = data.get("image")
-        else:
-            voter_identifier = request.form.get("voter_id")
-            image_data = request.form.get("image")
-
-        if not voter_identifier:
-            return jsonify({
-                "success": False,
-                "message": "Voter ID is required."
-            }), 400
-
-        if not image_data:
-            return jsonify({
-                "success": False,
-                "message": "No face image received. Please allow camera access and capture your face."
-            }), 400
-
-        voter = get_voter_by_identifier(voter_identifier)
-
-        if not voter:
-            return jsonify({
-                "success": False,
-                "message": "Invalid Voter ID. Voter not found."
-            }), 404
-
-        if voter.status == "BLOCKED":
-            return jsonify({
-                "success": False,
-                "message": "Your voter account is blocked."
-            }), 403
-
-        # Check Version 2 biometric credential
-        bio_cred = BiometricCredential.query.filter_by(
-            voter_id=voter.voter_id,
-            biometric_type="FACE"
-        ).first()
-
-        registered_image_path = os.path.join(FACE_DATA_DIR, f"{voter.voter_number}.jpg")
-        if not bio_cred or not os.path.exists(registered_image_path):
-            return jsonify({
-                "success": False,
-                "message": "No registered face found for this voter. Please register your face first."
-            }), 400
-
-        captured_path = None
-        try:
-            captured_path = create_temporary_face_path(voter.voter_number)
-            save_face_image(
-                os.path.basename(captured_path).replace(".jpg", ""),
-                image_data
-            )
-
-            result = verify_face(voter.voter_number, captured_path)
-
-            if result.get("verified"):
-                # Version 2 Session: Exclusive voter_id session, NO user_id
-                session.clear()
-                session["voter_id"] = voter.voter_id
-                session["voter_number"] = voter.voter_number
-                session["voter_name"] = voter.full_name
-                session["role"] = "VOTER"
-
-                # Update biometric credential status to ACTIVE
-                bio_cred.status = "ACTIVE"
-
-                # Update voter status from PENDING to VERIFIED
-                if voter.status == "PENDING":
-                    voter.status = "VERIFIED"
-
-                db.session.commit()
-
-                return jsonify({
-                    "success": True,
-                    "verified": True,
-                    "message": "Biometric face verification successful! Logging in...",
-                    "redirect_url": url_for("voter_dashboard")
-                })
-            else:
-                return jsonify({
-                    "success": False,
-                    "verified": False,
-                    "message": "Face verification failed. Captured face does not match registered voter."
-                }), 401
-
-        except Exception as error:
-            db.session.rollback()
-            return jsonify({
-                "success": False,
-                "message": f"Biometric verification error: {error}"
-            }), 500
-        finally:
-            if captured_path and os.path.exists(captured_path):
-                try:
-                    os.remove(captured_path)
-                except OSError:
-                    pass
+        return jsonify({
+            "success": False,
+            "verified": False,
+            "message": "Direct single-frame verification is disabled. Mandatory biometric challenge required at /face-verification.",
+            "redirect_url": url_for("face_verification")
+        }), 400
 
     @app.route("/voter-login", methods=["GET", "POST"])
     def voter_login():
@@ -352,19 +274,13 @@ def create_app():
                     flash("Your voter account is blocked. Please contact election administration.")
                     return redirect(url_for("voter_login"))
 
-                if is_voter_biometrically_verified(voter):
-                    session.clear()
-                    session["voter_id"] = voter.voter_id
-                    session["voter_number"] = voter.voter_number
-                    session["voter_name"] = voter.full_name
-                    session["role"] = "VOTER"
-                    return redirect(url_for("voter_dashboard"))
-                else:
-                    session.clear()
-                    session["pending_voter_id"] = voter.voter_id
-                    session["pending_voter_number"] = voter.voter_number
-                    session["pending_voter_name"] = voter.full_name
-                    return redirect(url_for("face_verification"))
+                # Biometric verification is ALWAYS required during voter login.
+                session.clear()
+                session["pending_voter_id"] = voter.voter_id
+                session["pending_voter_number"] = voter.voter_number
+                session["pending_voter_name"] = voter.full_name
+
+                return redirect(url_for("face_verification"))
 
         # GET: If already authenticated voter, redirect to dashboard
         if session.get("voter_id") and session.get("role") == "VOTER":
@@ -390,18 +306,43 @@ def create_app():
         Version 2 Voter Registration:
         Registers a voter profile and sets up initial BiometricCredential record.
         No voter username or password required.
-        Safely populates placeholder User foreign key until Step 5 alters the table.
+        Safeguarded with 1:N Biometric Duplicate Person Detection.
         """
         if request.method == "POST":
-            voter_number = (request.form.get("voter_number") or "").strip().upper()
-            full_name = (request.form.get("full_name") or "").strip()
-            date_of_birth = request.form.get("date_of_birth")
-            gender = request.form.get("gender")
-            mobile = (request.form.get("mobile") or "").strip()
-            address = (request.form.get("address") or "").strip()
+            is_json = request.is_json
+            req_data = request.get_json(silent=True) or request.form
+            voter_number = (req_data.get("voter_number") or "").strip().upper()
+            full_name = (req_data.get("full_name") or "").strip()
+            date_of_birth = req_data.get("date_of_birth")
+            gender = req_data.get("gender")
+            mobile = (req_data.get("mobile") or "").strip()
+            address = (req_data.get("address") or "").strip()
+            image_data = req_data.get("image")
 
             if not voter_number or not full_name:
+                if is_json:
+                    return jsonify({"success": False, "message": "Voter Number and Full Name are required."}), 400
                 flash("Voter Number and Full Name are required.")
+                return redirect(url_for("voter_register"))
+
+                        # Statutory age eligibility validation under Representation of the People Act, 1950
+            qualifying_date = get_voter_qualifying_date()
+            is_eligible, age_msg, calc_age = validate_voter_eligibility(
+                date_of_birth,
+                qualifying_date=qualifying_date
+            )
+            if not is_eligible:
+                if is_json:
+                    return jsonify({"success": False, "message": age_msg}), 400
+                flash(age_msg)
+                return redirect(url_for("voter_register"))
+
+            dob = parse_date(date_of_birth)
+
+            if not re.match(r"^[A-Z0-9_-]{3,30}$", voter_number):
+                if is_json:
+                    return jsonify({"success": False, "message": "Voter Number must be 3-30 characters (letters, numbers, hyphens, underscores)."}), 400
+                flash("Voter Number must be 3-30 characters (letters, numbers, hyphens, underscores).")
                 return redirect(url_for("voter_register"))
 
             try:
@@ -411,13 +352,52 @@ def create_app():
                 ).first()
 
                 if existing_voter:
+                    if is_json:
+                        return jsonify({"success": False, "message": "Voter number already exists."}), 409
                     flash("Voter number already exists.")
                     return redirect(url_for("voter_register"))
 
-                # Parse date of birth
-                dob = None
-                if date_of_birth:
-                    dob = datetime.strptime(date_of_birth, "%Y-%m-%d").date()
+                # Direct Backend/API Duplicate Biometric Check:
+                # If an image was submitted directly with registration, check 1:N duplicates BEFORE creating any voter record
+                face_saved = False
+                if image_data:
+                    temp_chk = create_temporary_face_path(f"chk_{voter_number}")
+                    try:
+                        save_image_to_path(temp_chk, image_data)
+                        dup_chk = check_duplicate_face(temp_chk)
+
+                        if dup_chk.get("error"):
+                            if is_json:
+                                return jsonify({
+                                    "success": False,
+                                    "error": dup_chk.get("error"),
+                                    "message": dup_chk.get("message")
+                                }), 400
+                            flash(dup_chk.get("message"))
+                            return redirect(url_for("voter_register"))
+
+                        if dup_chk.get("is_duplicate"):
+                            if is_json:
+                                return jsonify({
+                                    "success": False,
+                                    "duplicate": True,
+                                    "message": dup_chk.get("message", "A similar biometric identity is already registered. Please contact the election administrator.")
+                                }), 409
+                            flash(dup_chk.get("message"))
+                            return redirect(url_for("voter_register"))
+
+                        save_face_image(voter_number, image_data)
+                        face_saved = True
+                    finally:
+                        if os.path.exists(temp_chk):
+                            try:
+                                os.remove(temp_chk)
+                            except OSError:
+                                pass
+
+                # Ensure date of birth is parsed
+                if dob is None and date_of_birth:
+                    dob = parse_date(date_of_birth)
 
                 # Create Voter record
                 voter = Voter(
@@ -427,43 +407,63 @@ def create_app():
                     gender=gender,
                     mobile=mobile,
                     address=address,
-                    status="PENDING"
+                    status="VERIFIED" if face_saved else "PENDING"
                 )
                 db.session.add(voter)
                 db.session.flush()
 
-                # Create initial BiometricCredential record (INACTIVE until face is captured)
+                # Create initial BiometricCredential record
                 rel_path = f"face_data/{voter.voter_number}.jpg"
                 bio_cred = BiometricCredential(
                     voter_id=voter.voter_id,
                     biometric_type="FACE",
                     biometric_data=rel_path,
-                    status="INACTIVE"
+                    status="ACTIVE" if face_saved else "INACTIVE"
                 )
                 db.session.add(bio_cred)
-
                 db.session.commit()
 
-                # Establish voter session to proceed directly to Face Registration
+                # Establish voter session to proceed to Face Registration or Dashboard
                 session.clear()
                 session["voter_id"] = voter.voter_id
                 session["voter_number"] = voter.voter_number
                 session["voter_name"] = voter.full_name
                 session["role"] = "VOTER"
 
+                if is_json:
+                    return jsonify({
+                        "success": True,
+                        "voter_id": voter.voter_id,
+                        "voter_number": voter.voter_number,
+                        "status": voter.status,
+                        "message": "Voter registered successfully.",
+                        "redirect_url": url_for("voter_dashboard") if face_saved else url_for("face_registration")
+                    }), 201
+
+                if face_saved:
+                    return redirect(url_for("voter_dashboard"))
                 return redirect(url_for("face_registration"))
 
             except ValueError:
                 db.session.rollback()
+                if is_json:
+                    return jsonify({"success": False, "message": "Invalid date of birth."}), 400
                 flash("Invalid date of birth.")
                 return redirect(url_for("voter_register"))
 
             except Exception as error:
                 db.session.rollback()
+                if is_json:
+                    return jsonify({"success": False, "message": f"Registration error: {error}"}), 500
                 flash(f"Registration error: {error}")
                 return redirect(url_for("voter_register"))
 
-        return render_template("voter_register.html")
+        qualifying_date = get_voter_qualifying_date()
+        return render_template(
+            "voter_register.html",
+            qualifying_date=qualifying_date,
+            max_dob=qualifying_date.strftime("%Y-%m-%d")
+        )
 
     # =========================================================================
     # VOTER PROTECTED ROUTES (Using session["voter_id"])
@@ -551,6 +551,8 @@ def create_app():
 
         if request.method == "POST":
             image_data = request.form.get("image")
+            if not image_data and request.is_json:
+                image_data = (request.get_json() or {}).get("image")
 
             if not image_data:
                 return jsonify({
@@ -558,8 +560,30 @@ def create_app():
                     "message": "No face image received."
                 }), 400
 
+            # 1. Save candidate image to a temporary path (NEVER overwrite existing files!)
+            temp_path = create_temporary_face_path(f"reg_{voter.voter_number}")
             try:
-                # Save physical face image to face_data/<voter_number>.jpg
+                save_image_to_path(temp_path, image_data)
+
+                # 2. Mandatory 1:N Biometric Deduplication and Face Quality Check
+                dup_result = check_duplicate_face(temp_path, exclude_voter_id=voter.voter_id)
+
+                if dup_result.get("error"):
+                    return jsonify({
+                        "success": False,
+                        "error": dup_result.get("error"),
+                        "message": dup_result.get("message")
+                    }), 400
+
+                if dup_result.get("is_duplicate"):
+                    # DUPLICATE PERSON DETECTED: Prevent account activation & do not save face
+                    return jsonify({
+                        "success": False,
+                        "duplicate": True,
+                        "message": dup_result.get("message", "A similar biometric identity is already registered. Please contact the election administrator.")
+                    }), 409
+
+                # 3. Unique biometric identity confirmed: Save face image to face_data/<voter_number>.jpg
                 save_face_image(
                     voter.voter_number,
                     image_data
@@ -592,12 +616,24 @@ def create_app():
                     "message": "Face registered successfully."
                 })
 
+            except ValueError as ve:
+                db.session.rollback()
+                return jsonify({
+                    "success": False,
+                    "message": str(ve)
+                }), 400
             except Exception as error:
                 db.session.rollback()
                 return jsonify({
                     "success": False,
-                    "message": str(error)
+                    "message": f"Registration error: {error}"
                 }), 500
+            finally:
+                if os.path.exists(temp_path):
+                    try:
+                        os.remove(temp_path)
+                    except OSError:
+                        pass
 
         return render_template(
             "face_registration.html",
@@ -622,11 +658,38 @@ def create_app():
             biometric_type="FACE"
         ).first()
 
+        # Issue fresh one-time liveness challenge token
+        challenge_token = uuid.uuid4().hex
+        session["liveness_challenge"] = {
+            "token": challenge_token,
+            "issued_at": datetime.now().timestamp()
+        }
+
         return render_template(
             "face_verification.html",
             voter=voter,
-            biometric=biometric
+            biometric=biometric,
+            challenge_token=challenge_token
         )
+
+    @app.route("/face-verification/challenge", methods=["GET", "POST"])
+    def face_verification_challenge():
+        voter_id = session.get("voter_id") or session.get("pending_voter_id")
+        if not voter_id:
+            return jsonify({
+                "success": False,
+                "message": "Authentication session required."
+            }), 401
+
+        challenge_token = uuid.uuid4().hex
+        session["liveness_challenge"] = {
+            "token": challenge_token,
+            "issued_at": datetime.now().timestamp()
+        }
+        return jsonify({
+            "success": True,
+            "challenge_token": challenge_token
+        })
 
     @app.route("/face-verification/check", methods=["POST"])
     def face_verification_check():
@@ -653,14 +716,48 @@ def create_app():
                 "message": "Your voter account is blocked."
             }), 403
 
-        image_data = request.form.get("image")
-        if not image_data and request.is_json:
-            image_data = (request.get_json() or {}).get("image")
-
-        if not image_data:
+        # 1. Server-Side Liveness Challenge Verification
+        challenge = session.get("liveness_challenge")
+        if not challenge:
             return jsonify({
                 "success": False,
-                "message": "No face image received."
+                "verified": False,
+                "message": "No active liveness challenge found. Please restart verification."
+            }), 400
+
+        # Enforce challenge TTL (90 seconds)
+        if datetime.now().timestamp() - challenge.get("issued_at", 0) > 90:
+            session.pop("liveness_challenge", None)
+            return jsonify({
+                "success": False,
+                "verified": False,
+                "message": "Liveness challenge expired. Please retry."
+            }), 400
+
+        # Retrieve request payload (form-data or JSON)
+        req_json = request.get_json(silent=True) or {}
+        submitted_token = request.form.get("challenge_token") or req_json.get("challenge_token")
+
+        if not submitted_token or submitted_token != challenge.get("token"):
+            session.pop("liveness_challenge", None)
+            return jsonify({
+                "success": False,
+                "verified": False,
+                "message": "Liveness challenge verification failed: Invalid challenge token."
+            }), 400
+
+        # IMMEDIATELY invalidate challenge to prevent replay
+        session.pop("liveness_challenge", None)
+
+        frame_open = request.form.get("frame_open") or req_json.get("frame_open")
+        frame_closed = request.form.get("frame_closed") or req_json.get("frame_closed")
+
+        # Reject missing or single-frame attempts
+        if not frame_open or not frame_closed:
+            return jsonify({
+                "success": False,
+                "verified": False,
+                "message": "Incomplete liveness proof. Both open-eye and blink frames are mandatory."
             }), 400
 
         bio_cred = BiometricCredential.query.filter_by(
@@ -676,17 +773,11 @@ def create_app():
                 "message": "No registered face photo found on system. Please register your face first."
             }), 400
 
-        captured_path = None
         try:
-            captured_path = create_temporary_face_path(voter.voter_number)
-            save_face_image(
-                os.path.basename(captured_path).replace(".jpg", ""),
-                image_data
-            )
+            # 2. Server-Side Multi-Frame Liveness & Biometric Verification
+            result = verify_liveness_and_identity(voter.voter_number, frame_open, frame_closed)
 
-            result = verify_face(voter.voter_number, captured_path)
-
-            if result.get("verified"):
+            if result.get("verified") and result.get("liveness_passed"):
                 # Successful verification -> Establish authenticated voter session
                 session.clear()
                 session["voter_id"] = voter.voter_id
@@ -702,17 +793,17 @@ def create_app():
                 return jsonify({
                     "success": True,
                     "verified": True,
-                    "message": "Face verification successful! Logging in...",
+                    "message": "Liveness confirmed & face verification successful! Logging in...",
                     "confidence": result.get("confidence", 100),
                     "redirect_url": url_for("voter_dashboard")
                 })
             else:
-                # Failed verification -> Remain unauthenticated, allow retry
+                # Failed verification -> Remain unauthenticated
                 return jsonify({
-                    "success": True,
+                    "success": False,
                     "verified": False,
-                    "message": "Face verification failed. Captured face does not match registered voter."
-                })
+                    "message": result.get("message", "Face verification failed.")
+                }), 401
 
         except Exception as error:
             db.session.rollback()
@@ -720,12 +811,6 @@ def create_app():
                 "success": False,
                 "message": f"Verification error: {error}"
             }), 500
-        finally:
-            if captured_path and os.path.exists(captured_path):
-                try:
-                    os.remove(captured_path)
-                except OSError:
-                    pass
 
     # =========================================================================
     # VOTING FLOW (VERSION 2: Anonymous Ballots & voting_status)
@@ -1226,13 +1311,18 @@ def create_app():
 
         if request.method == "POST":
             election_id = request.form.get("election_id")
-            candidate_name = request.form.get("candidate_name")
+            candidate_name = (request.form.get("candidate_name") or "").strip()
+            date_of_birth = request.form.get("date_of_birth")
             party_name = request.form.get("party_name")
             symbol = request.form.get("symbol")
             description = request.form.get("description")
 
             if not election_id or not candidate_name:
                 flash("Election and candidate name are required.")
+                return redirect(url_for("admin_candidates"))
+
+            if not date_of_birth:
+                flash("Candidate Date of Birth is required to verify statutory age eligibility.")
                 return redirect(url_for("admin_candidates"))
 
             try:
@@ -1242,13 +1332,26 @@ def create_app():
                     flash("Election not found.")
                     return redirect(url_for("admin_candidates"))
 
-                candidate = Candidate(
-                    election_id=election.election_id,
-                    candidate_name=candidate_name,
-                    party_name=party_name,
-                    symbol=symbol,
-                    description=description
+                # Validate candidate age under Article 84(b)/173(b) and Section 36(2)(a) of RP Act 1951
+                is_eligible, age_msg, calc_age = validate_candidate_eligibility(
+                    date_of_birth,
+                    election=election
                 )
+                if not is_eligible:
+                    flash(age_msg)
+                    return redirect(url_for("admin_candidates"))
+
+                cand_kwargs = {
+                    "election_id": election.election_id,
+                    "candidate_name": candidate_name,
+                    "party_name": party_name,
+                    "symbol": symbol,
+                    "description": description
+                }
+                if hasattr(Candidate, "date_of_birth"):
+                    cand_kwargs["date_of_birth"] = parse_date(date_of_birth)
+
+                candidate = Candidate(**cand_kwargs)
 
                 db.session.add(candidate)
                 db.session.commit()
@@ -1304,6 +1407,18 @@ def create_app():
             if not election:
                 flash("Election not found.")
                 return redirect(url_for("edit_candidate", candidate_id=candidate_id))
+
+            date_of_birth = request.form.get("date_of_birth")
+            if date_of_birth:
+                is_eligible, age_msg, calc_age = validate_candidate_eligibility(
+                    date_of_birth,
+                    election=election
+                )
+                if not is_eligible:
+                    flash(age_msg)
+                    return redirect(url_for("edit_candidate", candidate_id=candidate_id))
+                if hasattr(candidate, "date_of_birth"):
+                    candidate.date_of_birth = parse_date(date_of_birth)
 
             candidate.election_id = election.election_id
             candidate.candidate_name = candidate_name

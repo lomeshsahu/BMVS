@@ -2,103 +2,85 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>
-        Vote Submitted - Biometric Voting System
-    </title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vote Submitted - Biometric Voting System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
 <body>
-
+    <!-- Navbar -->
     <header class="navbar">
-
         <div class="nav-container">
-
-            <div class="logo">
-                📋 Biometric Voting System
-            </div>
-
-            <nav>
-
-                <a href="{{ url_for('voter_dashboard') }}">
-                    Dashboard
-                </a>
-
-                <a href="{{ url_for('voter_logout') }}">
-                    Logout
-                </a>
-
-            </nav>
-
-        </div>
-
-    </header>
-
-
-    <main class="success-page">
-
-        <div class="success-card">
-
-            <div class="success-icon">
-                ✓
-            </div>
-
-            <p class="dashboard-label">
-                VOTE SUBMITTED
-            </p>
-
-            <h1>
-                Your Vote Has Been Submitted!
-            </h1>
-
-            <p class="success-message">
-                Thank you, {{ voter.full_name }}.
-                Your vote has been securely recorded.
-            </p>
-
-
-            <div class="success-election">
-
-                <span>
-                    Election
-                </span>
-
-                <strong>
-                    {{ election.election_name }}
-                </strong>
-
-            </div>
-
-
-            <div class="success-security">
-
-                🔒
-                Your vote has been recorded successfully
-                and cannot be changed.
-
-            </div>
-
-
-            <a href="{{ url_for('voter_dashboard') }}"
-               class="success-button">
-
-                Return to Dashboard
-
+            <a href="{{ url_for('voter_dashboard') }}" class="logo">
+                <span class="logo-icon">📋</span>
+                <span class="logo-text">Biometric Voting System</span>
             </a>
 
-        </div>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+            </button>
 
+            <nav id="nav-menu">
+                <a href="{{ url_for('voter_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('voter_profile') }}">Profile</a>
+                <a href="{{ url_for('voter_logout') }}">Logout</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Success Confirmation -->
+    <main class="success-page">
+        <div class="success-card">
+            <div class="success-icon">✓</div>
+
+            <p class="dashboard-label">ELECTORAL RECEIPT CONFIRMED</p>
+
+            <h1>Vote Cast Successfully! 🗳️</h1>
+
+            <p class="success-message">
+                Thank you, <strong>{{ voter.full_name }}</strong>. Your confidential ballot has been cryptographically signed and securely registered into the election ledger.
+            </p>
+
+            <div class="success-election">
+                <span>Official Election</span>
+                <strong>{{ election.election_name }}</strong>
+            </div>
+
+            <div class="success-security">
+                🔒 <strong>Tamper-Proof Record:</strong> Your vote has been recorded anonymously and is immutable. Your voting participation token prevents duplicate balloting.
+            </div>
+
+            <a href="{{ url_for('voter_dashboard') }}" class="success-button">
+                Return to Voter Dashboard
+            </a>
+        </div>
     </main>
 
+    <!-- Mobile Navigation Toggle Script -->
+    <script>
+        (function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-menu');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const isOpen = menu.classList.toggle('active');
+                    toggle.classList.toggle('active');
+                    toggle.setAttribute('aria-expanded', isOpen);
+                });
+                document.addEventListener('click', function(e) {
+                    if (!menu.contains(e.target) && !toggle.contains(e.target) && menu.classList.contains('active')) {
+                        menu.classList.remove('active');
+                        toggle.classList.remove('active');
+                        toggle.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+        })();
+    </script>
 </body>
 
 </html>

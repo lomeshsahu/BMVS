@@ -3,93 +3,59 @@
 
 <head>
     <meta charset="UTF-8" />
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
+    <meta name="description" content="Mandatory Liveness Verification using active eye blink challenge-response protocol.">
     <title>Face Verification - Biometric Voting System</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
-
 
 <body>
 
     <!-- Navbar -->
-
     <header class="navbar">
-
         <div class="nav-container">
+            <a href="{{ url_for('voter_dashboard') if session.get('voter_id') else url_for('home') }}" class="logo" style="text-decoration: none;">
+                📋 <span>Biometric Voting System</span>
+            </a>
 
-            <div class="logo">
-                📋 Biometric Voting System
-            </div>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation menu" type="button">
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+            </button>
 
-            <nav>
+            <nav id="nav-menu">
                 {% if session.get('voter_id') %}
-                <a href="{{ url_for('voter_dashboard') }}">
-                    Dashboard
-                </a>
-                <a href="{{ url_for('voter_logout') }}">
-                    Logout
-                </a>
+                <a href="{{ url_for('voter_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('voter_profile') }}">Profile</a>
+                <a href="{{ url_for('voter_logout') }}">Logout</a>
                 {% else %}
-                <a href="{{ url_for('voter_login') }}">
-                    Login
-                </a>
+                <a href="{{ url_for('home') }}">Home</a>
+                <a href="{{ url_for('voter_login') }}">Voter Login</a>
+                <a href="{{ url_for('voter_register') }}">Register</a>
                 {% endif %}
             </nav>
-
         </div>
-
     </header>
 
-
-    <!-- Face Verification -->
-
+    <!-- Face Verification Main -->
     <main class="verification-page">
-
         <div class="verification-container">
 
-
             <!-- Header -->
-
             <div class="verification-header">
-
-                <p class="dashboard-label">
-                    BIOMETRIC VERIFICATION
-                </p>
-
-                <h1>
-                    Face Verification
-                </h1>
-
+                <p class="dashboard-label">BIOMETRIC AUTHENTICATION</p>
+                <h1>Mandatory Liveness Verification</h1>
                 <p>
-                    Verify your identity using facial recognition
-                    before casting your vote.
+                    Position your face within the guide and blink naturally to prove live presence before casting your ballot.
                 </p>
-
             </div>
 
-
             <!-- Verification Card -->
-
             <section class="verification-card">
+                <div class="verification-icon">🔐</div>
 
-
-                <div class="verification-icon">
-                    🔐
-                </div>
-
-
-                <h2>
-                    Identity Verification
-                </h2>
-
-
-                <p class="verification-description">
-                    Your face will be verified against your registered biometric data.
-                </p>
+                <h2>Physical Presence &amp; Identity Check</h2>
 
                 {% if voter %}
                 <div class="verification-status" style="margin-bottom: 12px; justify-content: center; gap: 8px;">
@@ -98,408 +64,368 @@
                 </div>
                 {% endif %}
 
-                <!-- Status -->
+                <!-- Credential Status -->
                 <div class="verification-status">
-
-                    <span>
-                        Current Status
-                    </span>
-
-
+                    <span>Biometric Profile:</span>
                     {% if biometric and biometric.status == "ACTIVE" %}
-
-                        <strong class="status-success">
-                            ✓ ACTIVE &amp; REGISTERED
-                        </strong>
-
-                    {% elif biometric and biometric.status == "INACTIVE" %}
-
-                        <strong class="status-pending">
-                            PENDING REGISTRATION
-                        </strong>
-
+                        <strong class="status-success">✓ REGISTERED &amp; READY</strong>
                     {% else %}
-
-                        <strong class="status-pending">
-                            NOT REGISTERED
-                        </strong>
-
+                        <strong class="status-pending">PENDING REGISTRATION</strong>
                     {% endif %}
-
                 </div>
 
-
-                <!-- Camera -->
-
-                <div class="camera-box">
-
-                    <video
-                        id="verification-camera"
-                        autoplay
-                        playsinline>
-                    </video>
-
-
-                    <canvas
-                        id="verification-canvas"
-                        style="display: none;">
-                    </canvas>
-
+                <!-- Liveness Steps Tracker -->
+                <div class="liveness-badge-container">
+                    <span id="step-camera" class="liveness-step active">
+                        <span class="step-num">1</span> Camera Setup
+                    </span>
+                    <span id="step-liveness" class="liveness-step">
+                        <span class="step-num">2</span> Mandatory Eye Blink
+                    </span>
+                    <span id="step-verify" class="liveness-step">
+                        <span class="step-num">3</span> Server Biometric Validation
+                    </span>
                 </div>
 
-
-                <!-- Camera Buttons -->
-
-                <button
-                    type="button"
-                    id="start-verification"
-                    class="verification-button">
-
-                    📷 Start Camera
-
-                </button>
-
-
-                <button
-                    type="button"
-                    id="capture-verification"
-                    class="verification-button"
-                    style="display: none;">
-
-                    🔐 Verify My Face
-
-                </button>
-
-
-                <!-- Verification Result -->
-
-                <div
-                    id="verification-result"
-                    class="face-result">
+                <!-- Live Camera Box with Oval Guide Overlay -->
+                <div class="camera-wrapper">
+                    <video id="verification-camera" autoplay playsinline></video>
+                    <div id="camera-overlay" class="camera-overlay" style="display: none;">
+                        <div id="face-oval" class="face-guide-oval">
+                            <div class="eye-level-line">
+                                <div class="eye-target"></div>
+                                <div class="eye-target"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Hidden canvases for analysis and frame capture -->
+                    <canvas id="analysis-canvas" width="160" height="120" style="display: none;"></canvas>
+                    <canvas id="capture-canvas" style="display: none;"></canvas>
                 </div>
 
+                <!-- Action Button Group -->
+                <div class="action-button-group">
+                    <button type="button" id="start-verification" class="primary-action-btn">
+                        📷 Start Camera &amp; Blink Challenge
+                    </button>
 
-                <!-- Register Face -->
+                    <button type="button" id="retry-verification" class="retry-verify-btn" style="display: none;">
+                        🔄 Restart Challenge &amp; Try Again
+                    </button>
+                </div>
 
-                <a
-                    href="{{ url_for('face_registration') }}"
-                    class="verification-button face-button">
+                <!-- Verification Result / Instruction Box -->
+                <div id="verification-result" class="face-result" style="margin-top: 15px;">
+                    Click &quot;Start Camera &amp; Blink Challenge&quot; to begin.
+                </div>
 
-                    📸 Register / Capture Face
+                <!-- Security & Liveness Notice -->
+                <div class="security-notice-box">
+                    <strong>🛡️ Challenge-Response Protocol:</strong>
+                    A static photograph cannot authenticate. The camera captures sequential live challenge frames during your natural blink transition, and the server cryptographically validates fresh nonces and facial landmarks.
+                </div>
 
-                </a>
-
-
-                <p class="verification-note">
-
-                    🔒 Your biometric information is used only
-                    for identity verification.
-
-                </p>
-
-
+                <!-- Link to re-register face if needed -->
+                <div style="margin-top: 15px;">
+                    <a href="{{ url_for('face_registration') }}" class="verification-button face-button" style="display: inline-block; width: auto; padding: 9px 20px; font-size: 13px; text-decoration: none;">
+                        📸 Re-register Face Photo
+                    </a>
+                </div>
             </section>
 
-
-            <!-- Back -->
-            {% if session.get('voter_id') %}
-            <a
-                href="{{ url_for('voter_dashboard') }}"
-                class="back-link">
-                ← Back to Dashboard
-            </a>
-            {% else %}
-            <a
-                href="{{ url_for('voter_login') }}"
-                class="back-link">
-                ← Back to Login
-            </a>
-            {% endif %}
-
+            <!-- Back Link -->
+            <div style="margin-top: 20px; text-align: center;">
+                {% if session.get('voter_id') %}
+                <a href="{{ url_for('voter_dashboard') }}" class="back-link">&larr; Back to Dashboard</a>
+                {% else %}
+                <a href="{{ url_for('voter_login') }}" class="back-link">&larr; Back to Login</a>
+                {% endif %}
+            </div>
 
         </div>
-
     </main>
 
-
-    <!-- Face Verification JavaScript -->
-
+    <!-- Mobile Hamburger Toggle Script -->
     <script>
-
-        const video =
-            document.getElementById("verification-camera");
-
-        const canvas =
-            document.getElementById("verification-canvas");
-
-        const startButton =
-            document.getElementById("start-verification");
-
-        const captureButton =
-            document.getElementById("capture-verification");
-
-        const resultBox =
-            document.getElementById("verification-result");
-
-
-        let cameraStream = null;
-
-
-        /*
-         * Start Camera
-         */
-
-        startButton.addEventListener(
-            "click",
-            async function () {
-
-                try {
-
-                    cameraStream =
-                        await navigator.mediaDevices.getUserMedia({
-                            video: true,
-                            audio: false
-                        });
-
-
-                    video.srcObject =
-                        cameraStream;
-
-
-                    startButton.style.display =
-                        "none";
-
-
-                    captureButton.style.display =
-                        "block";
-
-
-                    resultBox.textContent =
-                        "Camera ready. Position your face and click Verify My Face.";
-
-                    resultBox.className =
-                        "face-result";
-
-
-                }
-
-                catch (error) {
-
-                    console.error(error);
-
-
-                    resultBox.textContent =
-                        "Camera access denied or unavailable.";
-
-
-                    resultBox.className =
-                        "face-result error-result";
-
-                }
-
-            }
-        );
-
-
-        /*
-         * Capture Face and Verify
-         */
-
-        captureButton.addEventListener(
-            "click",
-            async function () {
-
-
-                if (!video.videoWidth) {
-
-                    resultBox.textContent =
-                        "Camera is not ready yet.";
-
-                    return;
-
-                }
-
-
-                /*
-                 * Set canvas size
-                 */
-
-                canvas.width =
-                    video.videoWidth;
-
-                canvas.height =
-                    video.videoHeight;
-
-
-                /*
-                 * Capture current video frame
-                 */
-
-                const context =
-                    canvas.getContext("2d");
-
-
-                context.drawImage(
-                    video,
-                    0,
-                    0,
-                    canvas.width,
-                    canvas.height
-                );
-
-
-                /*
-                 * Convert image to Base64
-                 */
-
-                const imageData =
-                    canvas.toDataURL(
-                        "image/jpeg",
-                        0.9
-                    );
-
-
-                resultBox.textContent =
-                    "Verifying your face...";
-
-
-                resultBox.className =
-                    "face-result";
-
-
-                captureButton.disabled =
-                    true;
-
-
-                /*
-                 * Send image to Flask
-                 */
-
-                const formData =
-                    new FormData();
-
-
-                formData.append(
-                    "image",
-                    imageData
-                );
-
-
-                try {
-
-
-                    const response =
-                        await fetch(
-                            "{{ url_for('face_verification_check') }}",
-                            {
-                                method: "POST",
-                                body: formData
-                            }
-                        );
-
-
-                    const data =
-                        await response.json();
-
-
-                    /*
-                     * Successful verification
-                     */
-
-                    if (
-                        data.success &&
-                        data.verified
-                    ) {
-
-
-                        resultBox.textContent =
-                            "✓ " +
-                            data.message +
-                            " Confidence: " +
-                            data.confidence +
-                            "%";
-
-
-                        resultBox.className =
-                            "face-result success-result";
-
-
-                        /*
-                         * Stop camera
-                         */
-
-                        if (cameraStream) {
-
-                            cameraStream
-                                .getTracks()
-                                .forEach(
-                                    track => track.stop()
-                                );
-
-                        }
-
-
-                        captureButton.style.display =
-                            "none";
-
-                        setTimeout(() => {
-                            window.location.href =
-                                data.redirect_url || "{{ url_for('voter_dashboard') }}";
-                        }, 1000);
-
+        (function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-menu');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    toggle.classList.toggle('active');
+                    menu.classList.toggle('active');
+                });
+                document.addEventListener('click', function(e) {
+                    if (!menu.contains(e.target) && !toggle.contains(e.target)) {
+                        toggle.classList.remove('active');
+                        menu.classList.remove('active');
                     }
-
-
-                    /*
-                     * Failed verification
-                     */
-
-                    else {
-
-
-                        resultBox.textContent =
-                            "✗ " +
-                            data.message;
-
-
-                        resultBox.className =
-                            "face-result error-result";
-
-
-                        captureButton.disabled =
-                            false;
-
-                    }
-
-
-                }
-
-
-                catch (error) {
-
-
-                    console.error(error);
-
-
-                    resultBox.textContent =
-                        "Verification request failed.";
-
-
-                    resultBox.className =
-                        "face-result error-result";
-
-
-                    captureButton.disabled =
-                        false;
-
-                }
-
+                });
             }
-        );
-
+        })();
     </script>
 
+    <!-- Mandatory Liveness & Eye Blink Challenge JavaScript -->
+    <script>
+        const video = document.getElementById("verification-camera");
+        const captureCanvas = document.getElementById("capture-canvas");
+        const analysisCanvas = document.getElementById("analysis-canvas");
+        const analysisCtx = analysisCanvas.getContext("2d", { willReadFrequently: true });
+        const startButton = document.getElementById("start-verification");
+        const retryButton = document.getElementById("retry-verification");
+        const resultBox = document.getElementById("verification-result");
+        const overlay = document.getElementById("camera-overlay");
+        const faceOval = document.getElementById("face-oval");
+
+        const stepCamera = document.getElementById("step-camera");
+        const stepLiveness = document.getElementById("step-liveness");
+        const stepVerify = document.getElementById("step-verify");
+
+        let activeChallengeToken = "{{ challenge_token or '' }}";
+        let cameraStream = null;
+        let livenessInterval = null;
+        let isProcessingVerification = false;
+
+        // Evidence frames for server verification
+        let frameOpenData = null;
+        let frameClosedData = null;
+
+        // Liveness State Machine: WAIT_OPEN -> LOOKING_FOR_BLINK -> EYES_CLOSED -> EYES_REOPENED
+        let blinkPhase = "WAIT_OPEN";
+        let baselineLuminance = null;
+        let consecutiveClosedFrames = 0;
+        let consecutiveOpenFrames = 0;
+
+        function setStatus(text, type) {
+            resultBox.textContent = text;
+            resultBox.className = "face-result" + (type ? " " + type : "");
+        }
+
+        function updateSteps(cameraDone, livenessDone, verifyDone) {
+            stepCamera.className = "liveness-step " + (cameraDone ? "completed" : "active");
+            stepLiveness.className = "liveness-step " + (livenessDone ? "completed" : (cameraDone ? "active" : ""));
+            stepVerify.className = "liveness-step " + (verifyDone ? "completed" : (livenessDone ? "active" : ""));
+        }
+
+        function grabFrame() {
+            captureCanvas.width = video.videoWidth;
+            captureCanvas.height = video.videoHeight;
+            const ctx = captureCanvas.getContext("2d");
+            ctx.drawImage(video, 0, 0, captureCanvas.width, captureCanvas.height);
+            return captureCanvas.toDataURL("image/jpeg", 0.92);
+        }
+
+        function stopCamera() {
+            if (livenessInterval) {
+                clearInterval(livenessInterval);
+                livenessInterval = null;
+            }
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => {
+                    try { track.stop(); } catch (e) {}
+                });
+                cameraStream = null;
+            }
+            if (video) {
+                video.srcObject = null;
+            }
+            overlay.style.display = "none";
+        }
+
+        // Request fresh server challenge nonce
+        async function fetchFreshChallenge() {
+            try {
+                const res = await fetch("{{ url_for('face_verification_challenge') }}", { method: "POST" });
+                const d = await res.json();
+                if (d.success && d.challenge_token) {
+                    activeChallengeToken = d.challenge_token;
+                }
+            } catch (e) {
+                console.error("Challenge fetch error:", e);
+            }
+        }
+
+        // Start Camera & Mandatory Challenge Flow
+        startButton.addEventListener("click", async function () {
+            try {
+                stopCamera();
+                await fetchFreshChallenge();
+
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
+                    audio: false
+                });
+
+                video.srcObject = cameraStream;
+                await video.play();
+
+                startButton.style.display = "none";
+                retryButton.style.display = "none";
+                overlay.style.display = "flex";
+
+                updateSteps(true, false, false);
+                setStatus("Align face inside the oval. Looking directly into the camera...", "");
+
+                startLivenessChallenge();
+
+            } catch (error) {
+                console.error(error);
+                setStatus("Camera access denied or unavailable. Please grant camera permission.", "error-result");
+            }
+        });
+
+        // Restart Challenge
+        retryButton.addEventListener("click", async function () {
+            retryButton.style.display = "none";
+            isProcessingVerification = false;
+            frameOpenData = null;
+            frameClosedData = null;
+            updateSteps(true, false, false);
+            setStatus("Re-align face and blink naturally when prompted...", "");
+            await fetchFreshChallenge();
+            startLivenessChallenge();
+        });
+
+        // Real-Time Mandatory Blink State Machine
+        function startLivenessChallenge() {
+            if (livenessInterval) clearInterval(livenessInterval);
+
+            blinkPhase = "WAIT_OPEN";
+            baselineLuminance = null;
+            consecutiveClosedFrames = 0;
+            consecutiveOpenFrames = 0;
+            frameOpenData = null;
+            frameClosedData = null;
+            faceOval.className = "face-guide-oval detected";
+
+            livenessInterval = setInterval(() => {
+                if (!video.videoWidth || isProcessingVerification) return;
+
+                // Sample small 160x120 frame from eye region for fast edge & luminance analysis
+                analysisCtx.drawImage(video, 0, 0, 160, 120);
+                const imgData = analysisCtx.getImageData(40, 35, 80, 30);
+                const data = imgData.data;
+
+                let sumLuminance = 0;
+                let sumDiff = 0;
+                let count = 0;
+
+                for (let i = 0; i < data.length; i += 4) {
+                    const lum = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+                    sumLuminance += lum;
+                    if (i > 4) {
+                        const prevLum = (0.299 * data[i-4] + 0.587 * data[i-3] + 0.114 * data[i-2]);
+                        sumDiff += Math.abs(lum - prevLum);
+                    }
+                    count++;
+                }
+
+                const currentLuminance = sumLuminance / count;
+                const edgeVariance = sumDiff / count;
+
+                if (baselineLuminance === null) {
+                    baselineLuminance = currentLuminance;
+                    return;
+                }
+
+                baselineLuminance = (baselineLuminance * 0.85) + (currentLuminance * 0.15);
+
+                // State Machine Transitions
+                if (blinkPhase === "WAIT_OPEN") {
+                    if (edgeVariance > 6.0) {
+                        consecutiveOpenFrames++;
+                        if (consecutiveOpenFrames >= 3) {
+                            // Capture reference open frame
+                            frameOpenData = grabFrame();
+                            blinkPhase = "LOOKING_FOR_BLINK";
+                            setStatus("👁️ Face detected. Please blink both eyes naturally now...", "");
+                        }
+                    }
+                } else if (blinkPhase === "LOOKING_FOR_BLINK") {
+                    // Blink detection: sudden dip in eye texture / variance
+                    if (edgeVariance < 5.2 || currentLuminance < baselineLuminance * 0.92) {
+                        consecutiveClosedFrames++;
+                        if (consecutiveClosedFrames >= 1) {
+                            // Capture closed eye frame at peak of blink
+                            frameClosedData = grabFrame();
+                            blinkPhase = "EYES_CLOSED";
+                            faceOval.className = "face-guide-oval blink-detected";
+                            setStatus("Blink in progress...", "");
+                        }
+                    }
+                } else if (blinkPhase === "EYES_CLOSED") {
+                    // Eyes reopen: completion of blink transition
+                    if (edgeVariance > 6.0) {
+                        blinkPhase = "COMPLETED";
+                        clearInterval(livenessInterval);
+                        livenessInterval = null;
+
+                        faceOval.className = "face-guide-oval detected";
+                        updateSteps(true, true, true);
+                        setStatus("✓ Blink verified! Submitting multi-frame proof to server...", "success-result");
+
+                        // Trigger mandatory server validation with evidence frames
+                        submitChallengeToServer();
+                    }
+                }
+            }, 80);
+        }
+
+        // Submit Challenge Evidence to Server
+        async function submitChallengeToServer() {
+            if (isProcessingVerification) return;
+            isProcessingVerification = true;
+
+            if (!frameOpenData || !frameClosedData) {
+                setStatus("✗ Incomplete liveness frames captured. Please retry.", "error-result");
+                retryButton.style.display = "block";
+                isProcessingVerification = false;
+                return;
+            }
+
+            setStatus("Server validating challenge nonce & biometric identity...", "");
+
+            const payload = {
+                challenge_token: activeChallengeToken,
+                frame_open: frameOpenData,
+                frame_closed: frameClosedData
+            };
+
+            try {
+                const response = await fetch("{{ url_for('face_verification_check') }}", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success && data.verified) {
+                    setStatus("✓ " + data.message, "success-result");
+                    stopCamera();
+
+                    setTimeout(() => {
+                        window.location.href = data.redirect_url || "{{ url_for('voter_dashboard') }}";
+                    }, 1200);
+
+                } else {
+                    setStatus("✗ " + (data.message || "Verification failed. Please retry."), "error-result");
+                    retryButton.style.display = "block";
+                    isProcessingVerification = false;
+                }
+
+            } catch (error) {
+                console.error("Submission error:", error);
+                setStatus("✗ Verification request failed. Please check connection and retry.", "error-result");
+                retryButton.style.display = "block";
+                isProcessingVerification = false;
+            }
+        }
+
+        window.addEventListener("beforeunload", stopCamera);
+        window.addEventListener("pagehide", stopCamera);
+    </script>
 
 </body>
-
 </html>

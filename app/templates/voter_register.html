@@ -2,256 +2,271 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Register as an eligible voter in the Biometric Voting System with statutory age validation and facial biometrics.">
     <title>Voter Registration - Biometric Voting System</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
-
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
 <body>
 
     <!-- Navbar -->
-
     <header class="navbar">
-
         <div class="nav-container">
-
-            <div class="logo">
-                📋 Biometric Voting System
-            </div>
-
-            <nav>
-
-                <a href="{{ url_for('home') }}">
-                    Home
-                </a>
-
-                <a href="{{ url_for('voter_login') }}">
-                    Voter Login
-                </a>
-
-            </nav>
-
-        </div>
-
-    </header>
-
-
-    <!-- Registration -->
-
-    <main class="login-page">
-
-        <div class="login-card">
-
-            <div class="login-icon">
-                📝
-            </div>
-
-            <h1>
-                Voter Registration
-            </h1>
-
-            {% with messages = get_flashed_messages() %}
-
-                {% if messages %}
-
-                    <div class="login-error">
-                        {{ messages[0] }}
-                    </div>
-
-                {% endif %}
-
-            {% endwith %}
-
-
-            <p class="login-subtitle">
-                Register yourself to use the biometric voting system.
-            </p>
-
-
-            <form method="POST"
-                  action="{{ url_for('voter_register') }}">
-
-
-                <!-- Voter Number -->
-
-                <div class="form-group">
-
-                    <label for="voter_number">
-                        Voter Number *
-                    </label>
-
-                    <input
-                        type="text"
-                        id="voter_number"
-                        name="voter_number"
-                        placeholder="Enter voter number"
-                        required
-                    >
-
-                </div>
-
-
-                <!-- Full Name -->
-
-                <div class="form-group">
-
-                    <label for="full_name">
-                        Full Name *
-                    </label>
-
-                    <input
-                        type="text"
-                        id="full_name"
-                        name="full_name"
-                        placeholder="Enter full name"
-                        required
-                    >
-
-                </div>
-
-
-                <!-- Date of Birth -->
-
-                <div class="form-group">
-
-                    <label for="date_of_birth">
-                        Date of Birth
-                    </label>
-
-                    <input
-                        type="date"
-                        id="date_of_birth"
-                        name="date_of_birth"
-                    >
-
-                </div>
-
-
-                <!-- Gender -->
-
-                <div class="form-group">
-
-                    <label for="gender">
-                        Gender
-                    </label>
-
-                    <select
-                        id="gender"
-                        name="gender">
-
-                        <option value="">
-                            Select Gender
-                        </option>
-
-                        <option value="Male">
-                            Male
-                        </option>
-
-                        <option value="Female">
-                            Female
-                        </option>
-
-                        <option value="Other">
-                            Other
-                        </option>
-
-                    </select>
-
-                </div>
-
-
-                <!-- Mobile -->
-
-                <div class="form-group">
-
-                    <label for="mobile">
-                        Mobile Number
-                    </label>
-
-                    <input
-                        type="tel"
-                        id="mobile"
-                        name="mobile"
-                        placeholder="Enter mobile number"
-                    >
-
-                </div>
-
-
-                <!-- Address -->
-
-                <div class="form-group">
-
-                    <label for="address">
-                        Address
-                    </label>
-
-                    <textarea
-                        id="address"
-                        name="address"
-                        rows="3"
-                        placeholder="Enter your address"
-                    ></textarea>
-
-                </div>
-
-
-                <!-- Biometric Note -->
-
-                <div class="login-info" style="margin-bottom: 20px;">
-
-                    <span>📷</span>
-
-                    <p>
-                        <strong>No password required:</strong> Authentication is powered by facial biometrics. You will capture your face in the next step.
-                    </p>
-
-                </div>
-
-
-                <!-- Submit -->
-
-                <button
-                    type="submit"
-                    class="login-button">
-
-                    📝 Register & Continue
-
-                </button>
-
-            </form>
-
-
-            <div class="login-info">
-
-                <span>🔒</span>
-
-                <p>
-                    Your information is securely protected.
-                </p>
-
-            </div>
-
-
-            <a href="{{ url_for('home') }}"
-               class="back-link">
-
-                ← Back to Home
-
+            <a href="{{ url_for('home') }}" class="logo" style="text-decoration: none;">
+                📋 <span>Biometric Voting System</span>
             </a>
 
-        </div>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation menu" type="button">
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+            </button>
 
+            <nav id="nav-menu">
+                <a href="{{ url_for('home') }}">Home</a>
+                <a href="{{ url_for('voter_login') }}">Voter Login</a>
+                <a href="{{ url_for('admin_login') }}">Admin Login</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Registration Page Main -->
+    <main class="login-page">
+        <div class="login-card register-card">
+            <div class="login-icon">📝</div>
+
+            <p class="dashboard-label">ELECTOR ENROLLMENT</p>
+            <h1>Voter Registration</h1>
+
+            <!-- Flashed Messages -->
+            {% with messages = get_flashed_messages() %}
+            {% if messages %}
+            <div class="login-error" style="margin-bottom: 20px;">
+                {{ messages[0] }}
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            <p class="login-subtitle">
+                Complete voter enrollment to create your biometric voting identity.
+            </p>
+
+            <form method="POST" action="{{ url_for('voter_register') }}">
+
+                <!-- Section 1: Electoral Identity -->
+                <div class="form-section">
+                    <div class="form-section-title">
+                        <span>🪪</span> 1. Electoral Identity
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="voter_number">Voter Number *</label>
+                            <input
+                                type="text"
+                                id="voter_number"
+                                name="voter_number"
+                                placeholder="e.g. VOTER001"
+                                required
+                                autofocus
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="full_name">Full Name *</label>
+                            <input
+                                type="text"
+                                id="full_name"
+                                name="full_name"
+                                placeholder="Enter legal full name"
+                                required
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Statutory Age Eligibility -->
+                <div class="form-section">
+                    <div class="form-section-title">
+                        <span>⚖️</span> 2. Statutory Age Eligibility
+                    </div>
+
+                    <div class="form-group">
+                        <label for="date_of_birth">Date of Birth *</label>
+                        <input
+                            type="date"
+                            id="date_of_birth"
+                            name="date_of_birth"
+                            required
+                            max="{{ max_dob|default('') }}"
+                        >
+                        <small id="voter-dob-helper" style="display: block; margin-top: 6px; font-size: 13px; color: var(--text-secondary); line-height: 1.4;">
+                            ⚖️ Minimum 18 years on the electoral roll qualifying date ({{ qualifying_date.strftime('%d-%m-%Y') if qualifying_date else '01-01-2026' }}) under Section 14(b) of the Representation of the People Act, 1950.
+                        </small>
+                        <div id="voter-dob-feedback" style="display: none; margin-top: 8px; font-size: 13px; font-weight: 600;"></div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Demographics & Contact -->
+                <div class="form-section">
+                    <div class="form-section-title">
+                        <span>📍</span> 3. Demographics &amp; Contact
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="gender">Gender</label>
+                            <select id="gender" name="gender">
+                                <option value="">Select Gender</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="mobile">Mobile Number</label>
+                            <input
+                                type="tel"
+                                id="mobile"
+                                name="mobile"
+                                placeholder="Enter 10-digit mobile number"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="address">Residential Address</label>
+                        <textarea
+                            id="address"
+                            name="address"
+                            rows="2"
+                            placeholder="Enter current residential address"
+                        ></textarea>
+                    </div>
+                </div>
+
+                <!-- Section 4: Biometric Authentication Notice -->
+                <div class="login-info" style="margin-bottom: 22px; justify-content: flex-start; text-align: left; background: var(--bg-elevated); padding: 14px 18px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+                    <span style="font-size: 22px;">📷</span>
+                    <p style="color: var(--text-secondary); line-height: 1.45; font-size: 13px;">
+                        <strong style="color: var(--emerald-primary);">No password required:</strong> Your identity is secured via facial biometrics. You will capture your face template in the next step.
+                    </p>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" class="login-button">
+                    📝 Register &amp; Continue
+                </button>
+            </form>
+
+            <div class="login-info" style="margin-top: 18px;">
+                <span>🔒</span>
+                <p>Electoral identity verified and protected under statutory security guidelines.</p>
+            </div>
+
+            <div style="margin-top: 20px; text-align: center;">
+                <a href="{{ url_for('home') }}" class="back-link">&larr; Back to Home</a>
+            </div>
+        </div>
     </main>
 
-</body>
+    <!-- Mobile Hamburger Toggle Script -->
+    <script>
+        (function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-menu');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    toggle.classList.toggle('active');
+                    menu.classList.toggle('active');
+                });
+                document.addEventListener('click', function(e) {
+                    if (!menu.contains(e.target) && !toggle.contains(e.target)) {
+                        toggle.classList.remove('active');
+                        menu.classList.remove('active');
+                    }
+                });
+            }
+        })();
+    </script>
 
+    <!-- Client-Side Statutory Age Eligibility Validation -->
+    <script>
+        (function() {
+            const dobInput = document.getElementById('date_of_birth');
+            const dobFeedback = document.getElementById('voter-dob-feedback');
+            const form = dobInput ? dobInput.closest('form') : null;
+            const qualDateStr = "{{ (qualifying_date.strftime('%Y-%m-%d') if qualifying_date else '2026-01-01') }}";
+            const qualDate = new Date(qualDateStr + "T00:00:00");
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            // Restrict browser date picker from selecting future dates
+            const todayStr = today.toISOString().split('T')[0];
+            if (dobInput && !dobInput.getAttribute('max')) {
+                dobInput.setAttribute('max', todayStr);
+            }
+
+            function validateVoterAge() {
+                if (!dobInput || !dobInput.value) {
+                    if (dobFeedback) dobFeedback.style.display = 'none';
+                    return false;
+                }
+
+                const dob = new Date(dobInput.value + "T00:00:00");
+                if (isNaN(dob.getTime())) {
+                    showFeedback("❌ Invalid date of birth format.", false);
+                    return false;
+                }
+
+                if (dob > today) {
+                    showFeedback("❌ Date of birth cannot be in the future.", false);
+                    return false;
+                }
+
+                // Calculate completed age on electoral roll qualifying date
+                let age = qualDate.getFullYear() - dob.getFullYear();
+                const mDiff = qualDate.getMonth() - dob.getMonth();
+                const dDiff = qualDate.getDate() - dob.getDate();
+                if (mDiff < 0 || (mDiff === 0 && dDiff < 0)) {
+                    age--;
+                }
+
+                if (age < 18) {
+                    showFeedback(`❌ Ineligible to register: You must be at least 18 years old on the qualifying date (${qualDateStr}). Calculated age: ${age} year(s).`, false);
+                    return false;
+                } else {
+                    showFeedback(`✅ Eligible: Age ${age} years on electoral qualifying date (${qualDateStr}).`, true);
+                    return true;
+                }
+            }
+
+            function showFeedback(message, isSuccess) {
+                if (!dobFeedback) return;
+                dobFeedback.style.display = 'block';
+                dobFeedback.textContent = message;
+                dobFeedback.style.color = isSuccess ? 'var(--emerald-primary, #00B875)' : 'var(--danger, #FF5A5A)';
+            }
+
+            if (dobInput) {
+                dobInput.addEventListener('change', validateVoterAge);
+                dobInput.addEventListener('input', validateVoterAge);
+            }
+
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    if (!validateVoterAge()) {
+                        e.preventDefault();
+                        if (dobInput) dobInput.focus();
+                    }
+                });
+            }
+        })();
+    </script>
+
+</body>
 </html>

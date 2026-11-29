@@ -2,297 +2,176 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Voter Profile - Biometric Voting System</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
-
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
 <body>
-
     <!-- Navbar -->
-
     <header class="navbar">
-
         <div class="nav-container">
+            <a href="{{ url_for('voter_dashboard') }}" class="logo">
+                <span class="logo-icon">📋</span>
+                <span class="logo-text">Biometric Voting System</span>
+            </a>
 
-            <div class="logo">
-                📋 Biometric Voting System
-            </div>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+                <span class="hamburger-bar"></span>
+            </button>
 
-            <nav>
-
-                <a href="{{ url_for('voter_dashboard') }}">
-                    Dashboard
-                </a>
-
-                <a href="{{ url_for('voter_logout') }}">
-                    Logout
-                </a>
-
+            <nav id="nav-menu">
+                <a href="{{ url_for('voter_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('voter_profile') }}" class="active">Profile</a>
+                <a href="{{ url_for('voter_logout') }}">Logout</a>
             </nav>
-
         </div>
-
     </header>
 
-
     <!-- Profile Page -->
-
     <main class="dashboard-page">
-
         <div class="dashboard-container">
-
-
             <!-- Header -->
-
             <section class="dashboard-welcome">
-
                 <div>
-
-                    <p class="dashboard-label">
-                        VOTER PROFILE
-                    </p>
-
-                    <h1>
-                        My Profile 👤
-                    </h1>
-
-                    <p>
-                        View your registered voter information.
-                    </p>
-
+                    <p class="dashboard-label">ELECTORAL IDENTITY RECORD</p>
+                    <h1>Voter Profile 👤</h1>
+                    <p>Official voter registry details and cryptographic security enrollment status.</p>
                 </div>
 
                 <div class="voter-badge">
-                    👤
-                    <span>
-                        {{ voter.status }}
-                    </span>
+                    <span>{{ voter.status }}</span>
                 </div>
-
             </section>
-
 
             <!-- Personal Information -->
+            <section class="dashboard-card" style="margin-bottom: 30px;">
+                <div class="dashboard-card-icon">👤</div>
+                <h2>Electoral Information</h2>
+                <p>Personal and identity credentials registered with the election authority.</p>
 
-            <section class="dashboard-card">
-
-                <div class="dashboard-card-icon">
-                    👤
-                </div>
-
-                <h2>
-                    Personal Information
-                </h2>
-
-                <div class="election-card"
-                     style="margin-top: 20px;">
-
-                    <div class="election-details">
-
-                        <p>
-                            <strong>
-                                Full Name:
-                            </strong>
-
-                            {{ voter.full_name }}
-                        </p>
-
-                        <p>
-                            <strong>
-                                Voter Number:
-                            </strong>
-
-                            {{ voter.voter_number }}
-                        </p>
-
-                        <p>
-                            <strong>
-                                Date of Birth:
-                            </strong>
-
-                            {{ voter.date_of_birth or "Not provided" }}
-                        </p>
-
-                        <p>
-                            <strong>
-                                Gender:
-                            </strong>
-
-                            {{ voter.gender or "Not provided" }}
-                        </p>
-
-                        <p>
-                            <strong>
-                                Mobile:
-                            </strong>
-
-                            {{ voter.mobile or "Not provided" }}
-                        </p>
-
-                        <p>
-                            <strong>
-                                Address:
-                            </strong>
-
-                            {{ voter.address or "Not provided" }}
-                        </p>
-
+                <div class="profile-grid">
+                    <div class="profile-item">
+                        <span class="profile-label">Full Name</span>
+                        <span class="profile-value">{{ voter.full_name }}</span>
                     </div>
 
-                </div>
+                    <div class="profile-item">
+                        <span class="profile-label">Voter Identification (EPIC)</span>
+                        <span class="profile-value" style="color: var(--gold-primary); font-family: monospace; font-size: 16px;">{{ voter.voter_number }}</span>
+                    </div>
 
+                    <div class="profile-item">
+                        <span class="profile-label">Date of Birth</span>
+                        <span class="profile-value">{{ voter.date_of_birth or "Not provided" }}</span>
+                    </div>
+
+                    <div class="profile-item">
+                        <span class="profile-label">Gender</span>
+                        <span class="profile-value">{{ voter.gender or "Not provided" }}</span>
+                    </div>
+
+                    <div class="profile-item">
+                        <span class="profile-label">Mobile Number</span>
+                        <span class="profile-value">{{ voter.mobile or "Not provided" }}</span>
+                    </div>
+
+                    <div class="profile-item">
+                        <span class="profile-label">Registered Address</span>
+                        <span class="profile-value">{{ voter.address or "Not provided" }}</span>
+                    </div>
+                </div>
             </section>
 
+            <!-- Verification Status -->
+            <section class="dashboard-card" style="margin-bottom: 30px;">
+                <div class="dashboard-card-icon">🔐</div>
+                <h2>Verification & Security Status</h2>
+                <p>Status of multi-factor biometric authentication assets.</p>
 
-            <!-- Verification Information -->
-
-            <section class="dashboard-card"
-                     style="margin-top: 30px;">
-
-                <div class="dashboard-card-icon">
-                    🔐
-                </div>
-
-                <h2>
-                    Verification Status
-                </h2>
-
-
-                <div class="election-card"
-                     style="margin-top: 20px;">
-
-                    <div class="election-details">
-
-                        <p>
-
-                            <strong>
-                                Voter Account:
-                            </strong>
-
+                <div class="profile-grid">
+                    <div class="profile-item">
+                        <span class="profile-label">Voter Account Status</span>
+                        <span class="profile-value">
                             {% if voter.status == "VERIFIED" %}
-
-                                <span class="status-success">
-                                    ✓ VERIFIED
-                                </span>
-
+                                <span class="status-success">✓ VERIFIED</span>
                             {% elif voter.status == "BLOCKED" %}
-
-                                <span class="status-failed">
-                                    ✕ BLOCKED
-                                </span>
-
+                                <span class="status-failed">✕ BLOCKED</span>
                             {% else %}
-
-                                <span class="status-pending">
-                                    ⏳ PENDING
-                                </span>
-
+                                <span class="status-pending">⏳ PENDING</span>
                             {% endif %}
-
-                        </p>
-
-
-                        <p>
-
-                            <strong>
-                                Facial Biometric:
-                            </strong>
-
-                            {% if biometric and biometric.status == "ACTIVE" %}
-
-                                <span class="status-success">
-                                    ✓ ACTIVE &amp; REGISTERED
-                                </span>
-
-                            {% elif biometric and biometric.status == "INACTIVE" %}
-
-                                <span class="status-pending">
-                                    ⏳ PENDING CAPTURE
-                                </span>
-
-                            {% elif verification and verification.verification_status in ["VERIFIED", "REGISTERED"] %}
-
-                                <span class="status-success">
-                                    ✓ REGISTERED
-                                </span>
-
-                            {% else %}
-
-                                <span class="status-pending">
-                                    NOT REGISTERED
-                                </span>
-
-                            {% endif %}
-
-                        </p>
-
-                        <p>
-
-                            <strong>
-                                Fingerprint Biometric:
-                            </strong>
-
-                            <span class="status-pending" style="color: #6c757d;">
-                                ⚪ NOT IMPLEMENTED (HARDWARE UNAVAILABLE)
-                            </span>
-
-                        </p>
-
+                        </span>
                     </div>
 
+                    <div class="profile-item">
+                        <span class="profile-label">Facial Biometric Enrolment</span>
+                        <span class="profile-value">
+                            {% if biometric and biometric.status == "ACTIVE" %}
+                                <span class="status-success">✓ ACTIVE &amp; REGISTERED</span>
+                            {% elif biometric and biometric.status == "INACTIVE" %}
+                                <span class="status-pending">⏳ PENDING CAPTURE</span>
+                            {% elif verification and verification.verification_status in ["VERIFIED", "REGISTERED"] %}
+                                <span class="status-success">✓ REGISTERED</span>
+                            {% else %}
+                                <span class="status-pending">NOT REGISTERED</span>
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <div class="profile-item">
+                        <span class="profile-label">Fingerprint Sensor Interop</span>
+                        <span class="profile-value">
+                            <span class="status-pending" style="color: var(--text-muted); background: var(--bg-card); border: 1px solid var(--border-color); font-size: 11px;">
+                                ⚪ HARDWARE SENSOR OFFLINE
+                            </span>
+                        </span>
+                    </div>
                 </div>
-
             </section>
-
 
             <!-- Security Information -->
-
-            <section class="security-card"
-                     style="margin-top: 30px;">
-
-                <div class="security-icon">
-                    🔒
-                </div>
-
+            <section class="security-card" style="margin-bottom: 30px;">
+                <div class="security-icon">🔒</div>
                 <div>
-
-                    <h3>
-                        Your Information is Secure
-                    </h3>
-
+                    <h3>Data Privacy Protection</h3>
                     <p>
-                        Your voter information and biometric data
-                        are used only for secure identity verification.
+                        Your facial biometrics are stored as 128-dimensional mathematical vector representations and cannot be reverse-engineered into facial images.
                     </p>
-
                 </div>
-
             </section>
 
-
             <!-- Back -->
-
-            <a href="{{ url_for('voter_dashboard') }}"
-               class="back-link">
-
+            <a href="{{ url_for('voter_dashboard') }}" class="back-link">
                 ← Back to Voter Dashboard
-
             </a>
-
-
         </div>
-
     </main>
 
+    <!-- Mobile Navigation Toggle Script -->
+    <script>
+        (function() {
+            const toggle = document.getElementById('nav-toggle');
+            const menu = document.getElementById('nav-menu');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const isOpen = menu.classList.toggle('active');
+                    toggle.classList.toggle('active');
+                    toggle.setAttribute('aria-expanded', isOpen);
+                });
+                document.addEventListener('click', function(e) {
+                    if (!menu.contains(e.target) && !toggle.contains(e.target) && menu.classList.contains('active')) {
+                        menu.classList.remove('active');
+                        toggle.classList.remove('active');
+                        toggle.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+        })();
+    </script>
 </body>
 
 </html>
