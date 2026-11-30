@@ -248,7 +248,7 @@
 
 | Item | Location | Details & Risk |
 |---|---|---|
-| **Local `.env` Credentials** | `.env` | Contains `DB_USER=root` and plaintext `DB_PASSWORD=YOUR_MYSQL_PASSWORD`. Must **never** be committed. |
+| **Local `.env` Credentials** | `.env` | Contains `DB_USER=root` and plaintext `DB_PASSWORD=<YOUR_MYSQL_PASSWORD>`. Must **never** be committed. |
 | **Hardcoded Fallback `SECRET_KEY`** | `app/__init__.py:99` | `os.getenv("SECRET_KEY", "minor-project-secret-key")`. Anyone reading the public code could forge Flask session cookies if `SECRET_KEY` is not set in production. |
 | **Hardcoded Default Admin Password** | `create_demo_admin.py:18`, `tests/test_biometric_login.py:72`, `scratch/test_step4_refactoring.py:56` | Hardcodes `"ADMIN01"` / `"admin123"`. Safe only as a local demo helper if clearly documented, but unsafe if left unchanged in any live deployment. |
 | **Personal Name in Test Fallback** | `tests/test_biometric_login.py:47` | Contains fallback string `"Lomesh kumar"`. |
